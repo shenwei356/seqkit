@@ -1,11 +1,14 @@
 package cmd
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/cespare/xxhash/v2"
 )
 
 // TestRmdupMixedAlphabets matches either supported orientation across file types.
@@ -80,6 +83,37 @@ func TestRmdupDuplicateGroups(t *testing.T) {
 	got, err := os.ReadFile(report)
 	if err != nil || string(got) != "3\ta, e, f\n2\tb, d\n" {
 		t.Fatalf("report=%q: %v", got, err)
+	}
+}
+
+// TestRmdupReportAcrossIDBlocks preserves group order across ID storage blocks.
+func TestRmdupReportAcrossIDBlocks(t *testing.T) {
+	// Interleave short, multibyte-length, and oversized IDs in one duplicate group.
+	ids := []string{"a", strings.Repeat("b", 24000), strings.Repeat("c", 70000),
+		"d", strings.Repeat("e", 24000), strings.Repeat("f", 24000), "g"}
+	var input strings.Builder
+	for _, id := range ids {
+		fmt.Fprintf(&input, ">%s\nAC\n", id)
+	}
+	report := filepath.Join(t.TempDir(), "groups.tsv")
+	out, stderr, err := runCLI(t, input.String(), "rmdup", "-s", "-D", report)
+	if err != nil || out != ">a\nAC\n" {
+		t.Fatalf("output=%q: %v %s", out, err, stderr)
+	}
+	got, err := os.ReadFile(report)
+	if err != nil || string(got) != "7\t"+strings.Join(ids, ", ")+"\n" {
+		t.Fatalf("unexpected duplicate report (%d bytes): %v", len(got), err)
+	}
+}
+
+// TestRmdupHashFolding checks that the short-key path preserves Unicode and invalid UTF-8 handling.
+func TestRmdupHashFolding(t *testing.T) {
+	var scratch [8]byte
+	for _, key := range []string{"", "aCgT", "12!XYz-_", "LONGERKEY", "AK", "A\xffB"} {
+		want := xxhash.Sum64(bytes.ToLower([]byte(key)))
+		if got := rmdupHash([]byte(key), true, scratch[:]); got != want {
+			t.Errorf("case-insensitive hash differs for %q", key)
+		}
 	}
 }
 
@@ -160,6 +194,53 @@ func TestRmdupDuplicateFASTQWidth(t *testing.T) {
 		dup, readErr := os.ReadFile(duplicates)
 		if err != nil || readErr != nil || out != want || string(dup) != want {
 			t.Fatalf("width=%q output=%q duplicates=%q: %v %s", width, out, dup, err, stderr)
+		}
+	}
+}
+
+// TestRmdupBloomCLI exercises strand policy, mixed alphabets and duplicate output.
+func TestRmdupBloomCLI(t *testing.T) {
+	dir := t.TempDir()
+	dna := auditInput(t, dir, "dna.fa", ">d\nAAG\n")
+	protein := auditInput(t, dir, "protein.fa", ">p\nMELK\n>q\nctt\n")
+	for _, tc := range []struct {
+		args      []string
+		kept, dup string
+	}{
+		{[]string{"-s", "-i", dna, protein}, ">d\nAAG\n>p\nMELK\n", ">q\nctt\n"},
+		{[]string{"-s", "-i", protein, dna}, ">p\nMELK\n>q\nctt\n", ">d\nAAG\n"},
+		{[]string{"-s", "-i", "-P", dna, protein}, ">d\nAAG\n>p\nMELK\n>q\nctt\n", ""},
+	} {
+		dup := filepath.Join(dir, "dup.fa")
+		args := append([]string{"rmdup", "--use-bf", "--bf-size", "64K", "--bf-num", "3", "-d", dup}, tc.args...)
+		out, stderr, err := runCLI(t, "", args...)
+		got, e := os.ReadFile(dup)
+		if err != nil || e != nil || out != tc.kept || string(got) != tc.dup {
+			t.Fatalf("out=%q dup=%q err=%v %v: %s", out, got, err, e, stderr)
+		}
+	}
+}
+
+// TestRmdupBloomInvalidOptions protects outputs when the filter cannot be used.
+func TestRmdupBloomInvalidOptions(t *testing.T) {
+	dir := t.TempDir()
+	out := auditInput(t, dir, "out.fa", "original")
+	for _, tc := range []struct {
+		flags      []string
+		diagnostic string
+	}{
+		{[]string{"--bf-size", "1M"}, "requires --use-bf"},
+		{[]string{"--bf-num", "2"}, "requires --use-bf"},
+		{[]string{"--use-bf", "--bf-num", "0"}, "greater than 0"},
+		{[]string{"--use-bf", "--bf-num", "9", "--bf-size", "8"}, "one byte per Bloom filter"},
+		{[]string{"--use-bf", "-D", filepath.Join(dir, "ids.tsv")}, "cannot produce a duplicate ID report"},
+		{[]string{"--use-bf", "--bf-size", "7"}, "at least 8"},
+		{[]string{"--use-bf", "--bf-size", "nan"}, "invalid byte size"},
+	} {
+		_, stderr, err := runCLI(t, ">a\nA\n", append([]string{"rmdup", "-o", out}, tc.flags...)...)
+		got, e := os.ReadFile(out)
+		if err == nil || !strings.Contains(stderr, tc.diagnostic) || e != nil || string(got) != "original" {
+			t.Fatalf("out=%q err=%v %v: %s", got, err, e, stderr)
 		}
 	}
 }

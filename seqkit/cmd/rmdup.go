@@ -26,10 +26,12 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"math"
 	"runtime"
 	"slices"
 
 	"github.com/cespare/xxhash/v2"
+	"github.com/dustin/go-humanize"
 	"github.com/shenwei356/bio/seq"
 	"github.com/shenwei356/bio/seqio/fastx"
 	"github.com/shenwei356/xopen"
@@ -50,8 +52,13 @@ Attention:
      positive strand only. Protein sequences are compared without reversal.
      Identical sequences match even when input files have different sequence types.
   2. Only the first record is saved for duplicates.
-  3. Memory usage grows with the number of distinct IDs, names, or sequences.
+  3. By default, memory usage grows with the number of distinct IDs, names, or sequences.
      The duplicate count report (-D) also keeps record IDs in memory.
+  4. Flag -b/--use-bf uses fixed-size Bloom filters. False positives can remove unique
+     records. As more distinct keys are inserted, more bits are set and false positives
+     become more likely. The log shows projections for 1 million and 100 million
+     distinct keys, then estimates the final probability from the bits set.
+     Use -d to save all records classified as duplicates. -D requires the default mode.
      
 `,
 	Run: func(cmd *cobra.Command, args []string) {
@@ -85,6 +92,14 @@ Attention:
 			checkError(fmt.Errorf("flag -s (--by-seq) needed when using -P (--only-positive-strand)"))
 		}
 
+		useBF := getFlagBool(cmd, "use-bf")
+		if useBF && saveNumFile {
+			checkError(fmt.Errorf("--use-bf cannot produce a duplicate ID report (-D): Bloom filter hits do not identify the original record"))
+		}
+		if !useBF && (cmd.Flags().Changed("bf-size") || cmd.Flags().Changed("bf-num")) {
+			checkError(fmt.Errorf("setting --bf-size or --bf-num requires --use-bf"))
+		}
+
 		files := getFileListFromArgsAndFile(cmd, args, !config.SkipFileCheck, "infile-list", !config.SkipFileCheck)
 		outputs := []string{outFile}
 		if saveDupFile {
@@ -96,6 +111,37 @@ Attention:
 		checkOutputFiles(files, outputs, !config.SkipFileCheck)
 		if infileList := getFlagString(cmd, "infile-list"); infileList != "" {
 			checkOutputFiles([]string{infileList}, outputs, true)
+		}
+		trackOrientations := bySeq && revcom && alphabet == nil && len(files) > 1
+		var bloom, reverseBloom *rmdupBloom
+		if useBF {
+			size, err := ParseByteSize(getFlagString(cmd, "bf-size"))
+			checkError(err)
+			if size < 8 || size > math.MaxInt || size > math.MaxInt64/8 {
+				checkError(fmt.Errorf("--bf-size must be at least 8 bytes and fit in the addressable bit range"))
+			}
+			count := getFlagPositiveInt(cmd, "bf-num")
+			indexes := 1
+			if trackOrientations {
+				indexes = 2
+			}
+			width := int(size) / indexes / count
+			if width == 0 {
+				checkError(fmt.Errorf("--bf-size must allow at least one byte per Bloom filter; increase --bf-size or reduce --bf-num"))
+			}
+			bloom = newRmdupBloom(count, width)
+			if trackOrientations {
+				// Reserve both indexes up front: the last file may change alphabets.
+				reverseBloom = newRmdupBloom(count, width)
+			}
+			if !quiet {
+				detail := ""
+				if trackOrientations {
+					detail = fmt.Sprintf(", %d forward and %d reverse", count, count)
+				}
+				log.Infof("Bloom filters: %d × %s (%s total%s)", count*indexes, humanize.IBytes(uint64(width)), humanize.IBytes(uint64(len(bloom.data)*indexes)), detail)
+				log.Infof("projected false-positive probability per lookup (distinct keys per filter): 1M=%.2e, 100M=%.2e", bloom.projectedRate(1_000_000), bloom.projectedRate(100_000_000))
+			}
 		}
 		outfh, err := xopen.Wopen(outFile)
 		checkError(err)
@@ -111,32 +157,33 @@ Attention:
 		// Only comparisons across independently inferred alphabets may need a
 		// retained record's reverse hash later. Otherwise its forward hash suffices.
 		var orientations map[uint64]uint64
-		if bySeq && revcom && alphabet == nil && len(files) > 1 {
+		if trackOrientations && !useBF {
 			orientations = make(map[uint64]uint64)
 		}
 		var comparisonAlphabet *seq.Alphabet
+		mixedAlphabets := false
 		var reverseIndex map[uint64]uint64 // Reverse hash -> first retained identity, for mixed types.
 
 		// A report needs the first ID of every group, but only duplicates need
-		// an ID list. Use the first-ID map for membership when it is available.
-		var firstIDs map[uint64]string
-		var groups map[uint64][]string
+		// an ID list. The report index also supports membership checks.
+		var report rmdupReport
 		var seen map[[8]byte]struct{}
 		if saveNumFile {
-			firstIDs = make(map[uint64]string)
-			groups = make(map[uint64][]string)
-		} else if orientations == nil {
+			report.entries = make(map[uint64]int64)
+		} else if orientations == nil && !useBF {
 			seen = make(map[[8]byte]struct{})
 		}
 		contains := func(hash uint64) bool {
 			var ok bool
 			switch {
+			case bloom != nil:
+				return bloom.contains(hash)
 			case seen != nil:
 				_, ok = seen[rmdupHashKey(hash)]
 			case orientations != nil:
 				_, ok = orientations[hash]
 			default:
-				_, ok = firstIDs[hash]
+				_, ok = report.entries[hash]
 			}
 			return ok
 		}
@@ -144,7 +191,8 @@ Attention:
 		var removed int
 		var record *fastx.Record
 		// Reuse scratch space for short reads without retaining a long contig's buffer.
-		var rcScratch [4096]byte
+		var foldScratch, rcScratch [4096]byte
+		var rc seq.Seq
 		for _, file := range files {
 			fastxReader, err := fastx.NewReader(alphabet, file, idRegexp)
 			checkError(err)
@@ -161,15 +209,18 @@ Attention:
 					break
 				}
 				fileAlphabet = inferRecordAlphabet(record, fileAlphabet)
-				if orientations != nil && len(record.Seq.Seq) > 0 {
+				if trackOrientations && !mixedAlphabets && len(record.Seq.Seq) > 0 {
 					if comparisonAlphabet == nil {
 						comparisonAlphabet = fileAlphabet
-					} else if fileAlphabet != comparisonAlphabet && reverseIndex == nil {
-						// Same-type comparisons can look up the query's reverse hash
-						// directly. Mixed alphabets also need the retained orientation.
-						reverseIndex = make(map[uint64]uint64, len(orientations))
-						for forward, reverse := range orientations {
-							reverseIndex[reverse] = forward
+					} else if fileAlphabet != comparisonAlphabet {
+						mixedAlphabets = true
+						if orientations != nil {
+							// Same-type comparisons can look up the query's reverse hash
+							// directly. Mixed alphabets also need the retained orientation.
+							reverseIndex = make(map[uint64]uint64, len(orientations))
+							for forward, reverse := range orientations {
+								reverseIndex[reverse] = forward
+							}
 						}
 					}
 				}
@@ -190,20 +241,16 @@ Attention:
 				} else if byName {
 					key = record.Name
 				}
-				if ignoreCase {
-					key = bytes.ToLower(key)
-				}
-				subject := xxhash.Sum64(key)
+				subject := rmdupHash(key, ignoreCase, foldScratch[:])
 				matched := subject
 				duplicated := contains(subject)
 				subjectRC := subject
 				if !duplicated && bySeq && revcom && hasComplement(record.Seq.Alphabet) {
-					rc := seq.Seq{Alphabet: record.Seq.Alphabet, Seq: append(rcScratch[:0], record.Seq.Seq...)}
+					rc.Alphabet = record.Seq.Alphabet
+					rc.Seq = append(rcScratch[:0], record.Seq.Seq...)
 					bases := rc.RevComInplace().Seq
-					if ignoreCase {
-						bases = bytes.ToLower(bases)
-					}
-					subjectRC = xxhash.Sum64(bases)
+					rc.Seq = nil
+					subjectRC = rmdupHash(bases, ignoreCase, foldScratch[:])
 					matched = subjectRC
 					duplicated = contains(subjectRC)
 				}
@@ -213,22 +260,27 @@ Attention:
 						matched, duplicated = reverseIndex[subjectRC]
 					}
 				}
+				if !duplicated && mixedAlphabets && reverseBloom != nil {
+					duplicated = reverseBloom.contains(subject) || (subjectRC != subject && reverseBloom.contains(subjectRC))
+				}
 				if duplicated {
 					removed++
 					if saveDupFile {
 						record.FormatToWriter(outfhDup, config.LineWidth)
 					}
 					if saveNumFile {
-						ids := groups[matched]
-						if len(ids) == 0 {
-							ids = []string{firstIDs[matched]}
-						}
-						groups[matched] = append(ids, string(record.ID))
+						report.addDuplicate(matched, record.ID)
 					}
 					continue
 				}
 
 				record.FormatToWriter(outfh, config.LineWidth)
+				if bloom != nil {
+					bloom.add(subject)
+					if reverseBloom != nil && subjectRC != subject {
+						reverseBloom.add(subjectRC)
+					}
+				}
 				if seen != nil {
 					seen[rmdupHashKey(subject)] = struct{}{}
 				}
@@ -240,7 +292,7 @@ Attention:
 				}
 
 				if saveNumFile {
-					firstIDs[subject] = string(record.ID)
+					report.entries[subject] = report.saveID(record.ID)
 				}
 			}
 			fastxReader.Close()
@@ -252,25 +304,19 @@ Attention:
 			outfhNum, err := xopen.Wopen(numFile)
 			checkError(err)
 			defer closeOutput(outfhNum)
-			sorted := make([][]string, 0, len(groups))
-			for _, ids := range groups {
-				sorted = append(sorted, ids)
-			}
-			slices.SortFunc(sorted, func(a, b []string) int {
-				return cmp.Compare(len(b), len(a))
-			})
-			for _, ids := range sorted {
-				fmt.Fprintf(outfhNum, "%d\t%s", len(ids), ids[0])
-				for _, id := range ids[1:] {
-					outfhNum.WriteString(", ")
-					outfhNum.WriteString(id)
-				}
-				outfhNum.WriteByte('\n')
-			}
+			report.write(outfhNum)
 		}
 
 		if !quiet {
-			log.Infof("%d duplicated records removed", removed)
+			if bloom == nil {
+				log.Infof("%d duplicated records removed", removed)
+			} else {
+				if mixedAlphabets {
+					log.Infof("%d records classified as duplicates (estimated final false-positive probability per lookup: %.2e forward, %.2e reverse)", removed, bloom.falsePositiveRate(), reverseBloom.falsePositiveRate())
+				} else {
+					log.Infof("%d records classified as duplicates (estimated final false-positive probability per lookup: %.2e)", removed, bloom.falsePositiveRate())
+				}
+			}
 		}
 	},
 }
@@ -278,6 +324,9 @@ Attention:
 func init() {
 	RootCmd.AddCommand(rmdupCmd)
 
+	rmdupCmd.Flags().BoolP("use-bf", "b", false, "use Bloom filters for approximate deduplication (may remove unique records)")
+	rmdupCmd.Flags().String("bf-size", "1G", "total size of all Bloom filters (K/M/G in powers of 1024)")
+	rmdupCmd.Flags().Int("bf-num", 4, "number of Bloom filters checked per lookup (all must match)")
 	rmdupCmd.Flags().BoolP("by-name", "n", false, "by full name instead of just id")
 	rmdupCmd.Flags().BoolP("by-seq", "s", false, "by seq")
 	rmdupCmd.Flags().BoolP("ignore-case", "i", false, "ignore case")
@@ -287,9 +336,92 @@ func init() {
 	rmdupCmd.Flags().BoolP("only-positive-strand", "P", false, "only considering positive strand when comparing by sequence")
 }
 
+// rmdupHash folds short ASCII keys into scratch; other keys use Unicode case conversion.
+func rmdupHash(key []byte, fold bool, scratch []byte) uint64 {
+	if !fold {
+		return xxhash.Sum64(key)
+	}
+	if len(key) <= len(scratch) {
+		for i, c := range key {
+			if c >= 0x80 {
+				return xxhash.Sum64(bytes.ToLower(key))
+			}
+			if c >= 'A' && c <= 'Z' {
+				c += 'a' - 'A'
+			}
+			scratch[i] = c
+		}
+		return xxhash.Sum64(scratch[:len(key)])
+	}
+	return xxhash.Sum64(bytes.ToLower(key))
+}
+
 // rmdupHashKey preserves all 64 bits with byte alignment so empty map values
 // do not pad each slot to the next uint64 boundary in interleaved Go maps.
 func rmdupHashKey(hash uint64) (key [8]byte) {
 	binary.LittleEndian.PutUint64(key[:], hash)
 	return key
+}
+
+// rmdupIDBlockSize is the block size for packing ordinary record IDs.
+const rmdupIDBlockSize = 64 << 10
+
+// rmdupReport stores the first ID's offset for a singleton, or the bitwise
+// complement of a group index once that key has duplicates.
+type rmdupReport struct {
+	entries map[uint64]int64
+	blocks  [][]byte  // Length-prefixed IDs, copied out of the reusable reader buffer.
+	active  int       // Block accepting short IDs, even across intervening long IDs.
+	groups  [][]int64 // ID offsets in encounter order, only for repeated keys.
+}
+
+// saveID keeps each ID in one block so reporting never has to reassemble it.
+func (r *rmdupReport) saveID(id []byte) int64 {
+	var header [binary.MaxVarintLen64]byte
+	prefix := binary.AppendUvarint(header[:0], uint64(len(id)))
+	size := len(prefix) + len(id)
+	i := r.active
+	if size > rmdupIDBlockSize/2 {
+		// Give long IDs an exact-sized block and keep filling the active one.
+		i = len(r.blocks)
+		r.blocks = append(r.blocks, make([]byte, 0, size))
+	} else if len(r.blocks) == 0 || size > cap(r.blocks[i])-len(r.blocks[i]) {
+		i = len(r.blocks)
+		r.active = i
+		r.blocks = append(r.blocks, make([]byte, 0, rmdupIDBlockSize))
+	}
+	block := r.blocks[i]
+	offset := int64(i)*rmdupIDBlockSize + int64(len(block))
+	block = append(block, prefix...)
+	r.blocks[i] = append(block, id...)
+	return offset
+}
+
+// addDuplicate promotes a singleton on its first match and appends later matches.
+func (r *rmdupReport) addDuplicate(hash uint64, id []byte) {
+	entry := r.entries[hash]
+	offset := r.saveID(id)
+	if entry >= 0 {
+		r.entries[hash] = ^int64(len(r.groups))
+		r.groups = append(r.groups, []int64{entry, offset})
+		return
+	}
+	r.groups[^entry] = append(r.groups[^entry], offset)
+}
+
+// write emits the largest duplicate groups first. All lookups are complete.
+func (r *rmdupReport) write(out *xopen.Writer) {
+	slices.SortFunc(r.groups, func(a, b []int64) int { return cmp.Compare(len(b), len(a)) })
+	for _, group := range r.groups {
+		fmt.Fprintf(out, "%d\t", len(group))
+		for i, at := range group {
+			if i != 0 {
+				out.WriteString(", ")
+			}
+			id := r.blocks[at/rmdupIDBlockSize][at%rmdupIDBlockSize:]
+			size, n := binary.Uvarint(id)
+			out.Write(id[n:][:size])
+		}
+		out.WriteByte('\n')
+	}
 }

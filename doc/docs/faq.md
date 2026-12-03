@@ -139,6 +139,12 @@ removed in v0.10.2. Memory usage grows with the number of distinct sequences
 when using `--by-seq`. Requesting a duplicate ID report (`-D`) also keeps
 record IDs in memory.
 
+If you can tolerate losing some unique records, use `--use-bf` to set a fixed
+space budget for Bloom filters. For one input, the defaults allocate four 256 MiB
+filters (1 GiB total). Set the filter count with `--bf-num` and the total budget with
+`--bf-size`. The false-positive probability grows with the number of distinct keys.
+The final log estimates it from the fraction of bits set. See the [rmdup usage](usage.md#rmdup) for sizing.
+
 You can also deduplicate according to sequence ID (default) or
 full name (`--by-name`).
 

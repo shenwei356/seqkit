@@ -2662,7 +2662,6 @@ Usage
 
 ``` text
 $ seqkit rmdup -h
-
 remove duplicated sequences by ID/name/sequence
 
 Attention:
@@ -2671,23 +2670,56 @@ Attention:
      positive strand only. Protein sequences are compared without reversal.
      Identical sequences match even when input files have different sequence types.
   2. Only the first record is saved for duplicates.
-  3. Memory usage grows with the number of distinct IDs, names, or sequences.
+  3. By default, memory usage grows with the number of distinct IDs, names, or sequences.
      The duplicate count report (-D) also keeps record IDs in memory.
+  4. Flag -b/--use-bf uses fixed-size Bloom filters. False positives can remove unique
+     records. As more distinct keys are inserted, more bits are set and false positives
+     become more likely. The log shows projections for 1 million and 100 million
+     distinct keys, then estimates the final probability from the bits set.
+     Use -d to save all records classified as duplicates. -D requires the default mode.
 
 Usage:
-  seqkit rmdup [flags]
+  seqkit rmdup [flags] 
 
 Flags:
-  -n, --by-name[=true|false]                by full name instead of just id
-  -s, --by-seq[=true|false]                 by seq
-  -D, --dup-num-file string                 file to save numbers and ID lists of duplicated seqs
-  -d, --dup-seqs-file string                file to save duplicated seqs
-  -h, --help[=true|false]                   help for rmdup
-  -i, --ignore-case[=true|false]            ignore case
-  -P, --only-positive-strand[=true|false]   only considering positive strand when comparing by sequence
+      --bf-num int             number of Bloom filters checked per lookup (all must match) (default 4)
+      --bf-size string         total size of all Bloom filters (K/M/G in powers of 1024) (default "1G")
+  -n, --by-name                by full name instead of just id
+  -s, --by-seq                 by seq
+  -D, --dup-num-file string    file to save numbers and ID lists of duplicated seqs
+  -d, --dup-seqs-file string   file to save duplicated seqs
+  -h, --help                   help for rmdup
+  -i, --ignore-case            ignore case
+  -P, --only-positive-strand   only considering positive strand when comparing by sequence
+  -b, --use-bf                 use Bloom filters for approximate deduplication (may remove unique records)
 ```
 
 Explicit line widths (`-w`) also apply to FASTQ records saved with `-d`.
+
+With `-b/--use-bf`, SeqKit probes one bit in each of `--bf-num` equal-sized Bloom filters.
+A key is classified as a duplicate when all probes hit. A false positive removes
+a unique record. `--bf-size` sets the total space for the bit arrays. With the
+defaults (`--bf-num 4 --bf-size 1G`), a single input gets four 256 MiB filters.
+On Linux, physical pages are allocated as the filters are written, so peak RSS
+can be below the configured filter size for small inputs.
+To use eight 256 MiB filters for a single input:
+
+    $ seqkit rmdup -s --use-bf --bf-num 8 --bf-size 2G reads.fq.gz -o unique.fq.gz
+
+With a fixed filter size and count, inserting more distinct keys sets more bits,
+so a new key is more likely to hit every filter. Under uniform hashing, the
+default single-input layout gives a false-positive probability per lookup of
+`4.70e-14` after 1 million distinct keys and `4.29e-06` after 100 million.
+The startup log projects both values for the selected layout. The final log
+estimates the probability from the fraction of bits actually set in each filter.
+These estimates describe Bloom filter hits for a previously unseen 64-bit hash.
+
+Comparing both strands can require two lookups per record. When comparing both
+strands across files with automatic type detection, SeqKit splits the total
+budget equally between `--bf-num` forward filters and `--bf-num` reverse filters.
+Specifying a known common type (e.g., `-t dna`) uses one set of filters with the
+full budget. The number of unique records removed depends on input order and
+how full the filter was when each record arrived.
 
 Examples
 
