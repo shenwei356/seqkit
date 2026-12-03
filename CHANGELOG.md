@@ -1,3 +1,7 @@
+- [SeqKit v2.15.1](https://github.com/shenwei356/seqkit/releases/tag/v2.15.1) - 2026-xx-xx
+[![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.15.1/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.15.1)
+    - `seqkit rmdup`:
+        - Use less memory when removing duplicates by ID, name, or sequence from a single file, and when generating a duplicate ID report (`-D`) for inputs with many unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
 - [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-xx-xx
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.15.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0)
     - `seqkit`:

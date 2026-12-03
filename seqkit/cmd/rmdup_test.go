@@ -67,6 +67,22 @@ func TestRmdupMixedFileFormats(t *testing.T) {
 	assertMixedFileFormats(t, "rmdup")
 }
 
+// TestRmdupDuplicateGroups keeps the first ID and encounter order within each group.
+func TestRmdupDuplicateGroups(t *testing.T) {
+	dir := t.TempDir()
+	first := auditInput(t, dir, "first.fa", ">a\nAAG\n>b\nCCC\n>c\nAAA\n")
+	second := auditInput(t, dir, "second.fa", ">d\nGGG\n>e\nctt\n>f\nAAG\n")
+	report := filepath.Join(dir, "groups.tsv")
+	out, stderr, err := runCLI(t, "", "rmdup", "-s", "-i", "-t", "dna", "-D", report, first, second)
+	if err != nil || out != ">a\nAAG\n>b\nCCC\n>c\nAAA\n" {
+		t.Fatalf("output=%q: %v %s", out, err, stderr)
+	}
+	got, err := os.ReadFile(report)
+	if err != nil || string(got) != "3\ta, e, f\n2\tb, d\n" {
+		t.Fatalf("report=%q: %v", got, err)
+	}
+}
+
 // TestRmdupProteinStrands keeps distinct reversed proteins and nucleotide complements.
 func TestRmdupProteinStrands(t *testing.T) {
 	dir := t.TempDir()

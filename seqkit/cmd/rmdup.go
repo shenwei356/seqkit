@@ -22,11 +22,12 @@ package cmd
 
 import (
 	"bytes"
+	"cmp"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"runtime"
-	"sort"
-	"strings"
+	"slices"
 
 	"github.com/cespare/xxhash/v2"
 	"github.com/shenwei356/bio/seq"
@@ -49,6 +50,8 @@ Attention:
      positive strand only. Protein sequences are compared without reversal.
      Identical sequences match even when input files have different sequence types.
   2. Only the first record is saved for duplicates.
+  3. Memory usage grows with the number of distinct IDs, names, or sequences.
+     The duplicate count report (-D) also keeps record IDs in memory.
      
 `,
 	Run: func(cmd *cobra.Command, args []string) {
@@ -105,16 +108,43 @@ Attention:
 			defer closeOutput(outfhDup)
 		}
 
-		// Keep the original hash as the identity and its reverse complement as
-		// the value. Identical sequences must match even across inferred types.
-		counter := make(map[uint64]uint64)
+		// Only comparisons across independently inferred alphabets may need a
+		// retained record's reverse hash later. Otherwise its forward hash suffices.
+		var orientations map[uint64]uint64
+		if bySeq && revcom && alphabet == nil && len(files) > 1 {
+			orientations = make(map[uint64]uint64)
+		}
 		var comparisonAlphabet *seq.Alphabet
 		var reverseIndex map[uint64]uint64 // Reverse hash -> first retained identity, for mixed types.
-		names := make(map[uint64][]string)
 
-		var subject uint64
+		// A report needs the first ID of every group, but only duplicates need
+		// an ID list. Use the first-ID map for membership when it is available.
+		var firstIDs map[uint64]string
+		var groups map[uint64][]string
+		var seen map[[8]byte]struct{}
+		if saveNumFile {
+			firstIDs = make(map[uint64]string)
+			groups = make(map[uint64][]string)
+		} else if orientations == nil {
+			seen = make(map[[8]byte]struct{})
+		}
+		contains := func(hash uint64) bool {
+			var ok bool
+			switch {
+			case seen != nil:
+				_, ok = seen[rmdupHashKey(hash)]
+			case orientations != nil:
+				_, ok = orientations[hash]
+			default:
+				_, ok = firstIDs[hash]
+			}
+			return ok
+		}
+
 		var removed int
 		var record *fastx.Record
+		// Reuse scratch space for short reads without retaining a long contig's buffer.
+		var rcScratch [4096]byte
 		for _, file := range files {
 			fastxReader, err := fastx.NewReader(alphabet, file, idRegexp)
 			checkError(err)
@@ -131,14 +161,14 @@ Attention:
 					break
 				}
 				fileAlphabet = inferRecordAlphabet(record, fileAlphabet)
-				if bySeq && revcom && len(record.Seq.Seq) > 0 {
+				if orientations != nil && len(record.Seq.Seq) > 0 {
 					if comparisonAlphabet == nil {
 						comparisonAlphabet = fileAlphabet
 					} else if fileAlphabet != comparisonAlphabet && reverseIndex == nil {
 						// Same-type comparisons can look up the query's reverse hash
 						// directly. Mixed alphabets also need the retained orientation.
-						reverseIndex = make(map[uint64]uint64, len(counter))
-						for forward, reverse := range counter {
+						reverseIndex = make(map[uint64]uint64, len(orientations))
+						for forward, reverse := range orientations {
 							reverseIndex[reverse] = forward
 						}
 					}
@@ -154,37 +184,28 @@ Attention:
 					checkAlphabet = false
 				}
 
+				key := record.ID
 				if bySeq {
-					if ignoreCase {
-						subject = xxhash.Sum64(bytes.ToLower(record.Seq.Seq))
-					} else {
-						subject = xxhash.Sum64(record.Seq.Seq)
-					}
+					key = record.Seq.Seq
 				} else if byName {
-					if ignoreCase {
-						subject = xxhash.Sum64(bytes.ToLower(record.Name))
-					} else {
-						subject = xxhash.Sum64(record.Name)
-					}
-				} else { // byID
-					if ignoreCase {
-						subject = xxhash.Sum64(bytes.ToLower(record.ID))
-					} else {
-						subject = xxhash.Sum64(record.ID)
-					}
+					key = record.Name
 				}
-
+				if ignoreCase {
+					key = bytes.ToLower(key)
+				}
+				subject := xxhash.Sum64(key)
 				matched := subject
-				_, duplicated := counter[subject]
+				duplicated := contains(subject)
 				subjectRC := subject
 				if !duplicated && bySeq && revcom && hasComplement(record.Seq.Alphabet) {
+					rc := seq.Seq{Alphabet: record.Seq.Alphabet, Seq: append(rcScratch[:0], record.Seq.Seq...)}
+					bases := rc.RevComInplace().Seq
 					if ignoreCase {
-						subjectRC = xxhash.Sum64(bytes.ToLower(reverseComplementBases(record.Seq)))
-					} else {
-						subjectRC = xxhash.Sum64(reverseComplementBases(record.Seq))
+						bases = bytes.ToLower(bases)
 					}
+					subjectRC = xxhash.Sum64(bases)
 					matched = subjectRC
-					_, duplicated = counter[subjectRC]
+					duplicated = contains(subjectRC)
 				}
 				if !duplicated && reverseIndex != nil {
 					matched, duplicated = reverseIndex[subject]
@@ -198,19 +219,28 @@ Attention:
 						record.FormatToWriter(outfhDup, config.LineWidth)
 					}
 					if saveNumFile {
-						names[matched] = append(names[matched], string(record.ID))
+						ids := groups[matched]
+						if len(ids) == 0 {
+							ids = []string{firstIDs[matched]}
+						}
+						groups[matched] = append(ids, string(record.ID))
 					}
 					continue
 				}
 
 				record.FormatToWriter(outfh, config.LineWidth)
-				counter[subject] = subjectRC
+				if seen != nil {
+					seen[rmdupHashKey(subject)] = struct{}{}
+				}
+				if orientations != nil {
+					orientations[subject] = subjectRC
+				}
 				if reverseIndex != nil {
 					reverseIndex[subjectRC] = subject
 				}
 
 				if saveNumFile {
-					names[subject] = []string{string(record.ID)}
+					firstIDs[subject] = string(record.ID)
 				}
 			}
 			fastxReader.Close()
@@ -218,22 +248,24 @@ Attention:
 			config.LineWidth = lineWidth
 		}
 
-		var outfhNum *xopen.Writer
 		if saveNumFile {
-			outfhNum, err = xopen.Wopen(numFile)
+			outfhNum, err := xopen.Wopen(numFile)
 			checkError(err)
 			defer closeOutput(outfhNum)
-		}
-		if removed > 0 {
-			list := new(listOfStringSlice)
-			for _, l := range names {
-				if len(l) > 1 {
-					list.data = append(list.data, l)
-				}
+			sorted := make([][]string, 0, len(groups))
+			for _, ids := range groups {
+				sorted = append(sorted, ids)
 			}
-			sort.Sort(list)
-			for _, l := range list.data {
-				outfhNum.WriteString(fmt.Sprintf("%d\t%s\n", len(l), strings.Join(l, ", ")))
+			slices.SortFunc(sorted, func(a, b []string) int {
+				return cmp.Compare(len(b), len(a))
+			})
+			for _, ids := range sorted {
+				fmt.Fprintf(outfhNum, "%d\t%s", len(ids), ids[0])
+				for _, id := range ids[1:] {
+					outfhNum.WriteString(", ")
+					outfhNum.WriteString(id)
+				}
+				outfhNum.WriteByte('\n')
 			}
 		}
 
@@ -255,10 +287,9 @@ func init() {
 	rmdupCmd.Flags().BoolP("only-positive-strand", "P", false, "only considering positive strand when comparing by sequence")
 }
 
-type listOfStringSlice struct {
-	data [][]string
+// rmdupHashKey preserves all 64 bits with byte alignment so empty map values
+// do not pad each slot to the next uint64 boundary in interleaved Go maps.
+func rmdupHashKey(hash uint64) (key [8]byte) {
+	binary.LittleEndian.PutUint64(key[:], hash)
+	return key
 }
-
-func (l listOfStringSlice) Len() int           { return len(l.data) }
-func (l listOfStringSlice) Less(i, j int) bool { return len(l.data[i]) > len(l.data[j]) }
-func (l listOfStringSlice) Swap(i, j int)      { l.data[i], l.data[j] = l.data[j], l.data[i] }

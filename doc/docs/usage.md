@@ -2671,18 +2671,20 @@ Attention:
      positive strand only. Protein sequences are compared without reversal.
      Identical sequences match even when input files have different sequence types.
   2. Only the first record is saved for duplicates.
+  3. Memory usage grows with the number of distinct IDs, names, or sequences.
+     The duplicate count report (-D) also keeps record IDs in memory.
 
 Usage:
   seqkit rmdup [flags]
 
 Flags:
-  -n, --by-name                by full name instead of just id
-  -s, --by-seq                 by seq
-  -D, --dup-num-file string    file to save numbers and ID lists of duplicated seqs
-  -d, --dup-seqs-file string   file to save duplicated seqs
-  -h, --help                   help for rmdup
-  -i, --ignore-case            ignore case
-  -P, --only-positive-strand   only considering positive strand when comparing by sequence
+  -n, --by-name[=true|false]                by full name instead of just id
+  -s, --by-seq[=true|false]                 by seq
+  -D, --dup-num-file string                 file to save numbers and ID lists of duplicated seqs
+  -d, --dup-seqs-file string                file to save duplicated seqs
+  -h, --help[=true|false]                   help for rmdup
+  -i, --ignore-case[=true|false]            ignore case
+  -P, --only-positive-strand[=true|false]   only considering positive strand when comparing by sequence
 ```
 
 Explicit line widths (`-w`) also apply to FASTQ records saved with `-d`.

@@ -134,9 +134,10 @@ Or locate the degenerate bases, e.g, `N` and `K`
 
     $ seqkit rmdup --by-seq --ignore-case duplicated-reads.fq.gz > duplicated-reads.uniq.fq.gz
 
-If the FASTA/Q file is very large, please switch on flag `-m/--md5`,
-which use MD5 instead of original seqs to reduce memory usage
-when comparing by sequences.
+`rmdup` uses 64-bit hashes automatically. The old `-m/--md5` flag was
+removed in v0.10.2. Memory usage grows with the number of distinct sequences
+when using `--by-seq`. Requesting a duplicate ID report (`-D`) also keeps
+record IDs in memory.
 
 You can also deduplicate according to sequence ID (default) or
 full name (`--by-name`).
