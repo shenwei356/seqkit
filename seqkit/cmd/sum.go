@@ -35,7 +35,6 @@ import (
 	"github.com/cespare/xxhash/v2"
 	"github.com/shenwei356/bio/seq"
 	"github.com/shenwei356/bio/seqio/fastx"
-	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
 	"github.com/twotwotwo/sorts/sortutil"
 	"github.com/vbauerster/mpb/v5"
@@ -153,7 +152,7 @@ Examples:
 		// process bar
 
 		var failed bool // Set by the collector if any file cannot produce a digest.
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer func() {
 			closeOutput(outfh)

@@ -35,15 +35,11 @@ import (
 	// "runtime/debug"
 
 	"github.com/cespare/xxhash/v2"
-	"github.com/dsnet/compress/bzip2"
-	gzip "github.com/klauspost/pgzip"
 	"github.com/pierrec/lz4/v4"
 	"github.com/shenwei356/bio/seq"
 	"github.com/shenwei356/bio/seqio/fastx"
+	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
-
-	"github.com/klauspost/compress/zstd"
-	"github.com/ulikunitz/xz"
 )
 
 // seqCmd represents the seq command
@@ -301,141 +297,37 @@ Filtering records to edit:
 
 			if outFile != "-" {
 				log.Warning("flag -k/--color only applies for stdout")
+				color = false
 			}
 		}
-		var outfh *os.File
-		var err error
-		if outFile == "-" {
-			outfh = os.Stdout
-		} else {
-			// create output directory if not exist
-			dir := filepath.Dir(outFile)
-			fi, err := os.Stat(dir)
-			if err == nil && !fi.IsDir() {
-				checkError(fmt.Errorf("can not write file into a non-directory path: %s", dir))
-			}
-			if os.IsNotExist(err) {
-				checkError(os.MkdirAll(dir, 0755))
-			}
-
-			outfh, err = os.Create(outFile)
-			checkError(err)
-			color = false
-		}
-
-		outFileLower := strings.ToLower(outFile)
-		gzippedOutfile := strings.HasSuffix(outFileLower, ".gz")
-		xzOutfile := strings.HasSuffix(outFileLower, ".xz")
-		zstdOutfile := strings.HasSuffix(outFileLower, ".zst")
-		bzip2Outfile := strings.HasSuffix(outFileLower, ".bz2")
-		lz4Outfile := strings.HasSuffix(outFileLower, ".lz4")
-
-		var fh io.Writer
 		var outbw *bufio.Writer
-		var gw *gzip.Writer
-		var xw *xz.Writer
-		var zw *zstd.Encoder
-		var bz2 *bzip2.Writer
-		var lz *lz4.Writer
-
-		if color {
-			fh = seqCol.WrapWriter(outfh)
-			outbw = bufio.NewWriterSize(fh, bufSize)
-		} else if gzippedOutfile {
-			gw, err = gzip.NewWriterLevel(outfh, config.CompressionLevel)
-			if err != nil {
-				checkError(err)
+		switch {
+		case color && !config.BGZip:
+			outbw = bufio.NewWriterSize(seqCol.WrapWriter(os.Stdout), bufSize)
+			defer closeOutput(os.Stdout)
+			defer func() { checkError(outbw.Flush()) }()
+		case strings.EqualFold(filepath.Ext(outFile), ".lz4"):
+			// seq has historically used -j for LZ4 as well as BGZF.
+			dst, err := xopen.WopenWithOptions(outFile, xopen.WriterOptions{Format: xopen.FormatPlain})
+			checkError(err)
+			defer closeOutput(dst)
+			levels := [...]lz4.CompressionLevel{lz4.Fast, lz4.Level1, lz4.Level2, lz4.Level3, lz4.Level4, lz4.Level5, lz4.Level6, lz4.Level7, lz4.Level8, lz4.Level9}
+			level := config.CompressionLevel
+			if level < 0 || level >= len(levels) {
+				level = 5
 			}
-			outbw = bufio.NewWriterSize(gw, bufSize)
-		} else if xzOutfile {
-			xw, err = xz.NewWriter(outfh)
-			if err != nil {
-				checkError(err)
-			}
-			outbw = bufio.NewWriterSize(xw, bufSize)
-		} else if zstdOutfile {
-			zw, err = zstd.NewWriter(outfh, zstd.WithEncoderLevel(zstd.EncoderLevel(config.CompressionLevel)))
-			if err != nil {
-				checkError(err)
-			}
-			outbw = bufio.NewWriterSize(zw, bufSize)
-		} else if bzip2Outfile {
-			bz2, err = bzip2.NewWriter(outfh, &bzip2.WriterConfig{Level: config.CompressionLevel})
-			if err != nil {
-				checkError(err)
-			}
-			outbw = bufio.NewWriterSize(bz2, bufSize)
-		} else if lz4Outfile {
-			var lvl lz4.CompressionLevel
-			switch config.CompressionLevel {
-			case 0:
-				lvl = lz4.Fast
-			case 1:
-				lvl = lz4.Level1
-			case 2:
-				lvl = lz4.Level2
-			case 3:
-				lvl = lz4.Level3
-			case 4:
-				lvl = lz4.Level4
-			case 5:
-				lvl = lz4.Level5
-			case 6:
-				lvl = lz4.Level6
-			case 7:
-				lvl = lz4.Level7
-			case 8:
-				lvl = lz4.Level8
-			case 9:
-				lvl = lz4.Level9
-			default:
-				lvl = lz4.Level9
-			}
-
-			lz = lz4.NewWriter(outfh)
-			options := []lz4.Option{
-				lz4.BlockChecksumOption(false),
-				lz4.BlockSizeOption(lz4.BlockSize(4 << 20)),
-				lz4.ChecksumOption(true),
-				lz4.CompressionLevelOption(lvl),
-				lz4.ConcurrencyOption(config.Threads),
-			}
-			var err error
-			if err = lz.Apply(options...); err != nil {
-				checkError(err)
-			}
+			lz := lz4.NewWriter(dst)
+			checkError(lz.Apply(lz4.BlockChecksumOption(false), lz4.BlockSizeOption(lz4.Block4Mb),
+				lz4.ChecksumOption(true), lz4.CompressionLevelOption(levels[level]), lz4.ConcurrencyOption(config.Threads)))
+			defer closeOutput(lz)
 			outbw = bufio.NewWriterSize(lz, bufSize)
-		} else {
-			fh = outfh
-			outbw = bufio.NewWriterSize(fh, bufSize)
+			defer func() { checkError(outbw.Flush()) }()
+		default:
+			w, err := config.openOutput(outFile)
+			checkError(err)
+			defer closeOutput(w)
+			outbw = w.Writer
 		}
-
-		defer func() {
-			checkError(outbw.Flush())
-
-			if gzippedOutfile {
-				checkError(gw.Flush())
-				checkError(gw.Close())
-			}
-			if xzOutfile {
-				checkError(xw.Close())
-			}
-
-			if zstdOutfile {
-				checkError(zw.Flush())
-				checkError(zw.Close())
-			}
-
-			if bzip2Outfile {
-				checkError(bz2.Close())
-			}
-
-			if lz4Outfile {
-				checkError(lz.Close())
-			}
-
-			checkError(outfh.Close())
-		}()
 
 		var checkSeqType bool
 		var isFastq bool

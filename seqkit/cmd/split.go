@@ -195,7 +195,7 @@ Examples:
 		var outputMu sync.Mutex
 		stdinInfo, stdinErr := inputStdinInfo(allInputs)
 		checkError(stdinErr)
-		registry := splitOutputRegistry{inputs: files, auxiliaryInputs: auxiliaryInputs, skipInputFileCheck: config.SkipFileCheck, stdinInfo: stdinInfo}
+		registry := splitOutputRegistry{config: config, inputs: files, auxiliaryInputs: auxiliaryInputs, skipInputFileCheck: config.SkipFileCheck, stdinInfo: stdinInfo}
 		openOutput := func(path string) (*xopen.Writer, error) {
 			outputMu.Lock()
 			defer outputMu.Unlock()

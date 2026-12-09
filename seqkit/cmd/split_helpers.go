@@ -41,6 +41,7 @@ func validateOutputFileComponent(value, kind string) {
 
 // splitOutputRegistry rejects aliases of inputs and previously opened outputs.
 type splitOutputRegistry struct {
+	config             Config // Compression settings shared by all parts.
 	inputs             []string
 	auxiliaryInputs    []string        // Indexes and input lists retain full identity checks.
 	paths              map[string]bool // Resolved paths make the common case constant time.
@@ -122,7 +123,7 @@ func (r *splitOutputRegistry) open(path string) (*xopen.Writer, error) {
 			return nil, fmt.Errorf("output files cannot be the same: %s", path)
 		}
 	}
-	w, err := xopen.Wopen(path)
+	w, err := r.config.openOutput(path)
 	if err != nil {
 		return nil, err
 	}

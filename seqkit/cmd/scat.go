@@ -162,7 +162,7 @@ Attention:
 			checkError(fmt.Errorf("no directories given to watch"))
 		}
 		checkError(checkScatOutput(dirs, reFilter, outFile))
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer closeOutput(outfh)
 		// Retain the open output's identity across later renames and hard links.

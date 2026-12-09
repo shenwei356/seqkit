@@ -143,13 +143,13 @@ Attention:
 				log.Infof("projected false-positive probability per lookup (distinct keys per filter): 1M=%.2e, 100M=%.2e", bloom.projectedRate(1_000_000), bloom.projectedRate(100_000_000))
 			}
 		}
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer closeOutput(outfh)
 
 		var outfhDup *xopen.Writer
 		if saveDupFile {
-			outfhDup, err = xopen.Wopen(dupFile)
+			outfhDup, err = config.openOutput(dupFile)
 			checkError(err)
 			defer closeOutput(outfhDup)
 		}
@@ -301,7 +301,7 @@ Attention:
 		}
 
 		if saveNumFile {
-			outfhNum, err := xopen.Wopen(numFile)
+			outfhNum, err := config.openOutput(numFile)
 			checkError(err)
 			defer closeOutput(outfhNum)
 			report.write(outfhNum)

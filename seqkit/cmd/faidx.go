@@ -32,7 +32,6 @@ import (
 	"github.com/shenwei356/bio/seq"
 	"github.com/shenwei356/bio/seqio/fai"
 	"github.com/shenwei356/bio/seqio/fastx"
-	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
 )
 
@@ -172,7 +171,7 @@ Examples:
 			}
 		}
 
-		outfh, err := xopen.Wopen(config.OutFile)
+		outfh, err := config.openOutput(config.OutFile)
 		checkError(err)
 		defer closeOutput(outfh)
 

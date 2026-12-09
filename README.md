@@ -36,6 +36,7 @@ and
 - **Easy to use** 
     - Ultrafast (see [technical-details](http://bioinf.shenwei.me/seqkit/usage/#technical-details-and-guides-for-use) and [benchmark](http://bioinf.shenwei.me/seqkit/benchmark))
     - Seamlessly parsing both FASTA and FASTQ formats
+    - Write BGZF (blocked gzip) with `--out-bgzip` for stdout and `.gz` outputs, or use a `.bgz` or `.bgzf` output suffix.
     - Supporting (`gzip`/`xz`/`zstd`/`bzip2`/`lz4` compressed) STDIN/STDOUT and input/output file, easily integrated in pipe
     - Reproducible results (configurable rand seed in `sample` and `shuffle`)
     - Supporting custom sequence ID via regular expression

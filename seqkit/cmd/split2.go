@@ -311,7 +311,7 @@ If you want to cut a sequence into multiple segments.
 		if records[0] == nil {
 			return
 		}
-		registry := splitOutputRegistry{inputs: files, auxiliaryInputs: auxiliaryInputs, skipInputFileCheck: config.SkipFileCheck, stdinInfo: stdinInfo}
+		registry := splitOutputRegistry{config: config, inputs: files, auxiliaryInputs: auxiliaryInputs, skipInputFileCheck: config.SkipFileCheck, stdinInfo: stdinInfo}
 		filename := func(side, part int, record *fastx.Record) string {
 			if seqIDAsFileName {
 				return filepath.Join(outdir, pathutil.RemoveInvalidPathChars(string(record.ID), "__")+exts[side])

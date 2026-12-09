@@ -1,9 +1,11 @@
 - [SeqKit v2.16.0](https://github.com/shenwei356/seqkit/releases/tag/v2.16.0) - 2026-xx-xx
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.16.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.16.0)
+    - `seqkit`:
+        - **Write BGZF (blocked gzip) to stdout and `.gz` outputs with `--out-bgzip`, or select it by naming the output `.bgz` or `.bgzf`**. Compatible tools can decompress the blocks in parallel. [#443](https://github.com/shenwei356/seqkit/issues/443)
     - `seqkit rmdup`:
-        - Use less memory when removing duplicates by ID, name, or sequence from a single file and when comparing short reads on both strands, including with `--ignore-case`. [#625](https://github.com/shenwei356/seqkit/issues/625)
+        - **Use less memory when removing duplicates by ID, name, or sequence from a single file and when comparing short reads on both strands, including with `--ignore-case`. [#625](https://github.com/shenwei356/seqkit/issues/625)**
         - Duplicate ID reports (`-D`) use less memory on inputs with many distinct records, including those with long read IDs. [#625](https://github.com/shenwei356/seqkit/issues/625)
-        - Add `-b/--use-bf` for approximate deduplication with a configurable Bloom filter count (`--bf-num`, default 4) and total budget (`--bf-size`, default 1 GiB). The log reports projected and final false-positive probabilities because this mode may remove unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
+        - **Add `-b/--use-bf` for approximate deduplication with a configurable Bloom filter count (`--bf-num`, default 4) and total budget (`--bf-size`, default 1 GiB)**. The log reports projected and final false-positive probabilities because this mode may remove unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
 - [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-xx-xx
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.15.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0)
     - `seqkit`:

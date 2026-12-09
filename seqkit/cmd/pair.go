@@ -142,9 +142,9 @@ Tips:
 		record2, err = reader2.Read()
 		checkError(errors.Wrap(err, read2))
 		prepareOutputDir(outdir, force)
-		outfh1, err := xopen.Wopen(outFile1)
+		outfh1, err := config.openOutput(outFile1)
 		checkError(err)
-		outfh2, err := xopen.Wopen(outFile2)
+		outfh2, err := config.openOutput(outFile2)
 		checkError(err)
 
 		// FIFO queues preserve every duplicate and pair the oldest occurrences first.
@@ -224,7 +224,7 @@ Tips:
 				for _, queue := range byID {
 					for _, record := range queue {
 						if unpaired[side] == nil {
-							unpaired[side], err = xopen.Wopen(paths[side])
+							unpaired[side], err = config.openOutput(paths[side])
 							checkError(err)
 						}
 						writeFastxRecord(unpaired[side], record, formats[side], lineWidth)

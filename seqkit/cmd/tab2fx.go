@@ -66,7 +66,7 @@ lengths must match. Empty input files are skipped.
 			checkError(fmt.Errorf("invalid buffer size: require a positive size within the platform integer range; units: K, M, G"))
 		}
 
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer closeOutput(outfh)
 

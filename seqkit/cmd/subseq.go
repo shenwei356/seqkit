@@ -273,7 +273,7 @@ Examples:
 
 		checkOutputFiles(nil, indexOutputs, true)
 
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer closeOutput(outfh)
 

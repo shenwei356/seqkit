@@ -39,7 +39,6 @@ import (
 	"github.com/shenwei356/stable"
 	"github.com/shenwei356/util/byteutil"
 	mathutil "github.com/shenwei356/util/math"
-	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
 	"github.com/vbauerster/mpb/v5"
 	"github.com/vbauerster/mpb/v5/decor"
@@ -192,7 +191,7 @@ Tips:
 		// process bar
 
 		var fileErrors []error // Collected in input order and reported after the progress bar stops.
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer func() {
 			// Finish buffered and compressed output before setting the failure status.

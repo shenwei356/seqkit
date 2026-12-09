@@ -34,7 +34,6 @@ import (
 	"github.com/elliotwutingfeng/asciiset"
 	"github.com/shenwei356/bio/seq"
 	"github.com/shenwei356/bio/seqio/fastx"
-	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
 )
 
@@ -92,7 +91,7 @@ Attention:
 		basename := getFlagBool(cmd, "basename")
 		stdinLabel := getFlagString(cmd, "stdin-label")
 
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer closeOutput(outfh)
 

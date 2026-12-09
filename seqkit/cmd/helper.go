@@ -320,7 +320,7 @@ func getFlagValidateSeqLength(cmd *cobra.Command, flag string) int {
 	return validateSeqLength
 }
 
-// Config is the global falgs
+// Config holds the global flags.
 type Config struct {
 	Alphabet               *seq.Alphabet
 	ChunkSize              int
@@ -334,6 +334,7 @@ type Config struct {
 	Quiet                  bool
 	AlphabetGuessSeqLength int
 	ValidateSeqLength      int
+	BGZip                  bool // Write stdout and .gz outputs as BGZF.
 	CompressionLevel       int
 	SkipFileCheck          bool
 }
@@ -346,34 +347,27 @@ func getConfigs(cmd *cobra.Command) Config {
 	outfile := getFlagString(cmd, "out-file")
 
 	level := getFlagInt(cmd, "compress-level")
+	bgzip := getFlagBool(cmd, "out-bgzip")
 
 	f := strings.ToLower(outfile)
-	var ranges [3]int
+	var ranges [2]int
 	var format string
-	checkCompressLevel := true
-	if strings.HasSuffix(f, ".gz") {
+	if useBGZF(outfile, bgzip) {
+		format = "BGZF"
+		ranges = [2]int{0, 9}
+	} else if strings.HasSuffix(f, ".gz") {
 		format = "gzip"
-		ranges = [3]int{1, 9, 5}
-	} else if strings.HasSuffix(f, ".xz") {
-		checkCompressLevel = false
+		ranges = [2]int{1, 9}
 	} else if strings.HasSuffix(f, ".zst") {
 		format = "zstd"
-		ranges = [3]int{1, 4, 2}
+		ranges = [2]int{1, 4}
 	} else if strings.HasSuffix(f, ".bz2") {
 		format = "bzip2"
-		ranges = [3]int{1, 9, 6}
-	} else {
-		checkCompressLevel = false
+		ranges = [2]int{1, 9}
 	}
-	if checkCompressLevel {
-		if level == -1 {
-			level = ranges[2]
-		}
-		if level < ranges[0] || level > ranges[1] {
-			checkError(fmt.Errorf("compression level out of range for %s format (%d-%d): %d", format, ranges[0], ranges[1], level))
-		}
+	if format != "" && level != -1 && (level < ranges[0] || level > ranges[1]) {
+		checkError(fmt.Errorf("compression level out of range for %s format (%d-%d): %d", format, ranges[0], ranges[1], level))
 	}
-	xopen.Level = level
 
 	return Config{
 		Alphabet:               getAlphabet(cmd, "seq-type"),
@@ -385,10 +379,31 @@ func getConfigs(cmd *cobra.Command) Config {
 		OutFile:                outfile,
 		Quiet:                  getFlagBool(cmd, "quiet"),
 		AlphabetGuessSeqLength: getFlagAlphabetGuessSeqLength(cmd, "alphabet-guess-seq-length"),
+		BGZip:                  bgzip,
 		CompressionLevel:       level,
 		SkipFileCheck:          getFlagBool(cmd, "skip-file-check"),
 	}
 
+}
+
+// useBGZF resolves the encoding for the actual destination, including generated files.
+func useBGZF(path string, force bool) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".bgz", ".bgzf":
+		return true
+	case ".gz":
+		return force
+	}
+	return force && path == "-"
+}
+
+// openOutput applies per-writer settings to primary, auxiliary, and split outputs.
+func (config *Config) openOutput(path string) (*xopen.Writer, error) {
+	opts := xopen.WriterOptions{Level: &config.CompressionLevel, Threads: config.Threads}
+	if useBGZF(path, config.BGZip) {
+		opts.Format = xopen.FormatBGZF
+	}
+	return xopen.WopenWithOptions(path, opts)
 }
 
 func sortRecordChunkMapID(chunks map[uint64]fastx.RecordChunk) sortutil.Uint64Slice {
@@ -411,7 +426,7 @@ func filepathTrimExtension(file string) (string, string) {
 // filepathTrimExtension2 separates sequence and compression extensions for output naming.
 func filepathTrimExtension2(file string, suffixes []string) (string, string, string) {
 	if suffixes == nil {
-		suffixes = []string{".gz", ".xz", ".zst", ".bz2", ".lz4"}
+		suffixes = []string{".gz", ".bgz", ".bgzf", ".xz", ".zst", ".bz2", ".lz4"}
 	}
 
 	var e, e1, e2 string
@@ -437,7 +452,7 @@ func isPlainFile(file string) bool {
 		return false
 	}
 	switch strings.ToLower(filepath.Ext(file)) {
-	case ".gz", ".xz", ".zst", ".bz2", ".lz4":
+	case ".gz", ".bgz", ".bgzf", ".xz", ".zst", ".bz2", ".lz4":
 		return false
 	default:
 		return true

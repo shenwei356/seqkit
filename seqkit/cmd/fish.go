@@ -34,7 +34,6 @@ import (
 	"github.com/biogo/hts/sam"
 	"github.com/shenwei356/bio/seq"
 	"github.com/shenwei356/bio/seqio/fastx"
-	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
 )
 
@@ -215,7 +214,7 @@ Attention:
 			detector.AddAnonQueries(strings.Split(flagSeq, ","))
 		}
 
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 
 		var checkSeqType bool

@@ -86,7 +86,7 @@ Example:
 		var err error
 
 		if !mOutputs {
-			outfh, err = xopen.Wopen(outFile)
+			outfh, err = config.openOutput(outFile)
 			checkError(err)
 			defer closeOutput(outfh)
 		} else {
@@ -122,7 +122,7 @@ Example:
 				checkError(err)
 
 				if mOutputs {
-					outfh, err = xopen.Wopen(filepath.Join(outdir, filepath.Base(file)))
+					outfh, err = config.openOutput(filepath.Join(outdir, filepath.Base(file)))
 					checkError(err)
 					defer closeOutput(outfh)
 				}

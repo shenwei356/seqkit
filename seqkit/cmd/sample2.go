@@ -31,7 +31,6 @@ import (
 
 	"github.com/shenwei356/bio/seq"
 	"github.com/shenwei356/bio/seqio/fastx"
-	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
 )
 
@@ -120,7 +119,7 @@ Attention:
 			checkError(fmt.Errorf("number mode (-n) and two-pass mode (-2) accept only one file (%d given)", len(files)))
 		}
 
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer closeOutput(outfh)
 

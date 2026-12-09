@@ -34,7 +34,6 @@ import (
 	"github.com/shenwei356/bio/seqio/fai"
 	"github.com/shenwei356/bio/seqio/fastx"
 	"github.com/shenwei356/util/stringutil"
-	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
 )
 
@@ -238,7 +237,7 @@ Attention:
 			if !quiet {
 				log.Infof("output ...")
 			}
-			outfh, err := xopen.Wopen(outFile)
+			outfh, err := config.openOutput(outFile)
 			checkError(err)
 			defer closeOutput(outfh)
 
@@ -430,7 +429,7 @@ Attention:
 		if !quiet {
 			log.Infof("output ...")
 		}
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		checkError(err)
 		defer closeOutput(outfh)
 

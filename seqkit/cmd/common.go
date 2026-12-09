@@ -135,7 +135,7 @@ Note:
 			}
 		}
 
-		outfh, err := xopen.Wopen(outFile)
+		outfh, err := config.openOutput(outFile)
 		check(err)
 		defer closeOutput(outfh)
 		if bySeq && checkembeddedSeqs {

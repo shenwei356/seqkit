@@ -85,7 +85,7 @@ Encoding guesses must be compatible with the quality scores of every sampled rec
 		var outfh *xopen.Writer
 		if !dryRun {
 			var err error
-			outfh, err = xopen.Wopen(outFile)
+			outfh, err = config.openOutput(outFile)
 			checkError(err)
 			defer closeOutput(outfh)
 		}
