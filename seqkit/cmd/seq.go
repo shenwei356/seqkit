@@ -302,7 +302,7 @@ Filtering records to edit:
 		}
 		var outbw *bufio.Writer
 		switch {
-		case color && !config.BGZip:
+		case color:
 			outbw = bufio.NewWriterSize(seqCol.WrapWriter(os.Stdout), bufSize)
 			defer closeOutput(os.Stdout)
 			defer func() { checkError(outbw.Flush()) }()

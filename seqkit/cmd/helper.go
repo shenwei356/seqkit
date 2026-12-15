@@ -131,8 +131,8 @@ func getFileListFromArgsAndFile(cmd *cobra.Command, args []string, checkFileFrom
 		}
 	}
 	inputFiles := files
-	if cmd.Name() == "faidx" {
-		// faidx takes one input file followed by query IDs, which may be "-".
+	if cmd.Name() == "faidx" || cmd.Name() == "fqidx" {
+		// Both commands take one input file followed by query IDs, which may be "-".
 		inputFiles = files[:1]
 	}
 	checkError(validateStdinUsage(inputFiles, stdinUsed))
@@ -334,7 +334,7 @@ type Config struct {
 	Quiet                  bool
 	AlphabetGuessSeqLength int
 	ValidateSeqLength      int
-	BGZip                  bool // Write stdout and .gz outputs as BGZF.
+	BGZip                  bool // Use BGZF for files with a .gz suffix.
 	CompressionLevel       int
 	SkipFileCheck          bool
 }
@@ -347,7 +347,8 @@ func getConfigs(cmd *cobra.Command) Config {
 	outfile := getFlagString(cmd, "out-file")
 
 	level := getFlagInt(cmd, "compress-level")
-	bgzip := getFlagBool(cmd, "out-bgzip")
+	// bgzip := getFlagBool(cmd, "out-bgzip")
+	bgzip := true
 
 	f := strings.ToLower(outfile)
 	var ranges [2]int
@@ -386,15 +387,15 @@ func getConfigs(cmd *cobra.Command) Config {
 
 }
 
-// useBGZF resolves the encoding for the actual destination, including generated files.
-func useBGZF(path string, force bool) bool {
+// useBGZF selects BGZF by file suffix, including generated files. Stdout stays plain.
+func useBGZF(path string, bgzip bool) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".bgz", ".bgzf":
 		return true
 	case ".gz":
-		return force
+		return bgzip
 	}
-	return force && path == "-"
+	return false
 }
 
 // openOutput applies per-writer settings to primary, auxiliary, and split outputs.

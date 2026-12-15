@@ -36,13 +36,13 @@ and
 - **Easy to use** 
     - Ultrafast (see [technical-details](http://bioinf.shenwei.me/seqkit/usage/#technical-details-and-guides-for-use) and [benchmark](http://bioinf.shenwei.me/seqkit/benchmark))
     - Seamlessly parsing both FASTA and FASTQ formats
-    - Write BGZF (blocked gzip) with `--out-bgzip` for stdout and `.gz` outputs, or use a `.bgz` or `.bgzf` output suffix.
-    - Supporting (`gzip`/`xz`/`zstd`/`bzip2`/`lz4` compressed) STDIN/STDOUT and input/output file, easily integrated in pipe
+    - Write BGZF (blocked gzip) by default for `.gz`, `.bgz`, and `.bgzf` files. Standard output stays uncompressed for pipes.
+    - Read compressed files and stdin in gzip, BGZF, xz, zstd, bzip2, and LZ4 formats.
     - Reproducible results (configurable rand seed in `sample` and `shuffle`)
     - Supporting custom sequence ID via regular expression
     - Supporting [Bash/Zsh autocompletion](http://bioinf.shenwei.me/seqkit/download/#shell-completion)
 - **Versatile commands** ([usages and examples](http://bioinf.shenwei.me/seqkit/usage/))
-    - Practical functions supported by [39 subcommands](#subcommands)
+    - Practical functions supported by [40 subcommands](#subcommands)
 
 
 ## Installation
@@ -72,6 +72,7 @@ Go to [Download Page](http://bioinf.shenwei.me/seqkit/download), where you can f
 |                 |[subseq](https://bioinf.shenwei.me/seqkit/usage/#subseq)            |Get subsequences by region/gtf/bed, including flanking sequences                             |FASTA/Q        |+ or/and -        |             |
 |                 |[sliding](https://bioinf.shenwei.me/seqkit/usage/#sliding)          |Extract subsequences in sliding windows                                                      |FASTA/Q        |+ only            |             |
 |                 |[faidx](https://bioinf.shenwei.me/seqkit/usage/#faidx)              |Create the FASTA index file and extract subsequences (with more features than samtools faidx)|FASTA          |+ or/and -        |             |
+|                 |[fqidx](https://bioinf.shenwei.me/seqkit/usage/#fqidx)              |Index FASTQ files and extract reads or regions with quality scores                           |FASTQ          |+ or/and -        |             |
 |                 |[translate](https://bioinf.shenwei.me/seqkit/usage/#translate)      |translate DNA/RNA to protein sequence                                                        |FASTA/Q        |+ or/and -        |             |
 |                 |[watch ](https://bioinf.shenwei.me/seqkit/usage/#watch )            |Monitoring and online histograms of sequence features                                        |FASTA/Q        |                  |             |
 |                 |[scat ](https://bioinf.shenwei.me/seqkit/usage/#scat )              |Real time concatenation and streaming of fastx files                                         |FASTA/Q        |                  |✓            |
@@ -132,7 +133,7 @@ We thank all users for their valuable feedback and suggestions. We thank all con
 
 We appreciate [Klaus Post](https://github.com/klauspost) for his fantastic packages (
 [compress](https://github.com/klauspost/compress) and [pgzip](https://github.com/klauspost/pgzip)
-) which accelerate gzip file reading and writing.
+) which accelerate gzip reading and BGZF compression.
 
 ## Contact
 

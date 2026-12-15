@@ -1,224 +1,71 @@
-- [SeqKit v2.16.0](https://github.com/shenwei356/seqkit/releases/tag/v2.16.0) - 2026-xx-xx
-[![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.16.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.16.0)
-    - `seqkit`:
-        - **Write BGZF (blocked gzip) to stdout and `.gz` outputs with `--out-bgzip`, or select it by naming the output `.bgz` or `.bgzf`**. Compatible tools can decompress the blocks in parallel. [#443](https://github.com/shenwei356/seqkit/issues/443)
-    - `seqkit rmdup`:
-        - **Use less memory when removing duplicates by ID, name, or sequence from a single file and when comparing short reads on both strands, including with `--ignore-case`. [#625](https://github.com/shenwei356/seqkit/issues/625)**
-        - Duplicate ID reports (`-D`) use less memory on inputs with many distinct records, including those with long read IDs. [#625](https://github.com/shenwei356/seqkit/issues/625)
-        - **Add `-b/--use-bf` for approximate deduplication with a configurable Bloom filter count (`--bf-num`, default 4) and total budget (`--bf-size`, default 1 GiB)**. The log reports projected and final false-positive probabilities because this mode may remove unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
 - [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-xx-xx
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.15.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0)
     - `seqkit`:
-        - Protect inputs from being overwritten by outputs or indexes, reject conflicting outputs, and validate ID regular expressions before changing files.
-        - Reject conflicting stdin use across sequence inputs, file lists, paired reads, and auxiliary files before reading data or changing outputs. [#613](https://github.com/shenwei356/seqkit/issues/613)
-        - With `--skip-file-check`, still reject matching input/output path text and fully check auxiliary inputs and output conflicts.
-        - Report damaged compressed input instead of treating it as empty. [#610](https://github.com/shenwei356/seqkit/issues/610)
-        - Accept leading FASTA `;` comments and omit them from output. [bio#12](https://github.com/shenwei356/bio/pull/12)
-    - `seqkit amplicon/duplicate/head/head-genome/range/rename/replace/rmdup/shuffle/sliding/subseq`:
-        - Preserve FASTA/FASTQ format across mixed input files.
-    - `seqkit amplicon/grep/locate/sum`:
-        - Output completed results sooner in input order and use less memory when earlier work is slow.
-    - `seqkit amplicon/common/fa2fq/grep/locate/replace/restart/rmdup/seq/subseq`:
-        - Preserve reverse-complement matching and extraction after leading empty records during automatic type detection.
-    - `seqkit convert/fish/locate/seq/watch`:
-        - Keep sequence validation active after leading empty records during automatic type detection.
-    - `seqkit faidx/shuffle/sort/split/subseq`:
-        - Preserve long IDs when reusing indexes, report index read errors, and reject directories used as index paths.
-    - `seqkit faidx/grep/mutate/replace/seq/subseq`:
-        - Report damaged compressed auxiliary files before changing outputs.
-    - `seqkit shuffle/sort/split/subseq`:
-        - Correctly read xz, zstd, bzip2, and LZ4 input and avoid leaving files open after format detection.
-    - `seqkit amplicon`:
-        - Honor explicit FASTQ line widths in mismatch searches, including unmatched records.
-        - Honor `-I/--immediate-output` in exact and degenerate searches, including BED and unmatched output.
-        - Match N as a degenerate base, choose the longest amplicon for overlapping primer matches, and reject invalid primers and mismatch settings. [#618](https://github.com/shenwei356/seqkit/issues/618)
-        - Skip false matches on empty records and invalid regions; clip large flanking regions correctly.
-        - Fix parallel mismatch searches and reduce repeated work for nonmatching reads and BED output.
-    - `seqkit amplicon/fa2fq`:
-        - Avoid false matches from reversed protein or unrestricted sequences.
-    - `seqkit amplicon/grep/range/split/subseq`:
-        - Reject regions with extra coordinate fields.
-    - `seqkit bam`:
-        - Report zero bundles for empty input and reject invalid negative bundle sizes before creating output directories.
-        - Keep bundle files inside the output directory when reference IDs contain path separators; escape reference IDs in bundle filenames.
-        - Reuse full-header FASTA indexes in `AlnContext` and create indexes compatible with other commands, retaining the first record for repeated reference IDs.
-        - Fix pass-through output, validate field/option combinations, require NM only where needed, and retain completed statistics if a later file fails. [#616](https://github.com/shenwei356/seqkit/issues/616)
-        - Run toolbox stages in YAML order; reject invalid pipelines and report failed BAM, TSV, and count-file writes.
-        - Correct alignment statistics for indels and omitted sequences; preserve percent signs in file names with `--pretty`.
-        - Clip toolbox context windows to reference boundaries and accept `LeftSoftClip` in `Dump` fields.
-        - Handle empty indexes and mismatched reference counts safely, and process many indexed inputs without exhausting file descriptors.
-        - Speed up `--top-bam` and reduce memory use while preserving output order and ties.
-    - `seqkit bam/fish`:
-        - Preserve IUPAC ambiguity codes in reverse complements.
-    - `seqkit bam/faidx/shuffle/sort/split`:
-        - Create indexes for empty FASTA files. [#597](https://github.com/shenwei356/seqkit/issues/597)
-    - `seqkit bam/watch`:
-        - Skip empty histograms, handle narrow terminals, and report image errors without truncating existing images. [#616](https://github.com/shenwei356/seqkit/issues/616)
-    - `seqkit common`:
-        - Make embedded-sequence intersections deterministic, keep qualities aligned, clarify result counts, and preserve first-input behavior with stdin. [#620](https://github.com/shenwei356/seqkit/issues/620)
-        - Preserve exact and embedded matches across sequence types on both strands with `-s -e` and use less memory for comparisons across files.
-    - `seqkit common/rmdup`:
-        - Keep reversed protein sequences distinct when comparing by sequence.
-        - Preserve identical-sequence and reverse-complement matches across inputs with different sequence types.
-    - `seqkit common/grep/locate/replace/rmdup/seq`:
-        - Speed up sequence comparisons on both strands, especially for short FASTQ reads.
-    - `seqkit concat`:
-        - Preserve descriptions with custom IDs, avoid repeating text already included in an ID, and ignore empty files when calculating full-join padding. [#614](https://github.com/shenwei356/seqkit/issues/614)
-        - Fix full joins with duplicate IDs and only one nonempty input; use less memory when duplicate IDs produce many combinations.
-        - Reject multi-character padding that would produce incorrect sequence or quality lengths.
-    - `seqkit concat/head-genome/rename`:
-        - Preserve descriptions after repeated header separators with the default ID parser. [#614](https://github.com/shenwei356/seqkit/issues/614)
-    - `seqkit concat/split`:
-        - Preserve empty FASTQ records and their format.
-    - `seqkit convert`:
-        - Reject invalid quality scores and conversions outside printable ASCII. [#612](https://github.com/shenwei356/seqkit/issues/612)
-        - Make encoding guesses consistent with all sampled records, including mixed quality scores and empty records.
-        - Validate guess fractions and target encodings before changing outputs; leave files and directories untouched with `--dry-run`.
-    - `seqkit fa2fq`:
-        - Reject damaged FASTA references before opening output files.
-    - `seqkit fa2fq/tab2fx`:
-        - Honor explicit FASTQ line widths for both sequences and qualities.
+        - **Write `.gz`, `.bgz`, and `.bgzf` files as BGZF by default** for parallel decompression. Standard output stays uncompressed. [#443](https://github.com/shenwei356/seqkit/issues/443)
+        - Protect inputs from accidental overwrites and reject conflicting uses of stdin. [#613](https://github.com/shenwei356/seqkit/issues/613)
+        - Report corrupt compressed input. [#610](https://github.com/shenwei356/seqkit/issues/610)
+        - Skip leading FASTA comments. [bio#12](https://github.com/shenwei356/bio/pull/12)
+    - **new command: `seqkit fqidx`**:
+        - **Extract reads or regions with quality scores from plain or BGZF-compressed FASTQ.** IDs can contain colons. Regions use `faidx` coordinates.
+        - Prefer `.fqi`, reuse `.fai`, or create a compact `.fqi` if neither exists. Use `--fai` for compatibility with `samtools fqidx`.
     - `seqkit faidx`:
-        - Consistently return the first record when multiple index entries match the same ID, including ordinary queries with `-i`.
-        - Reject invalid query regular expressions and overflowing coordinates before changing outputs or indexes.
-        - Honor `-i` in regular-expression queries and retain matching IDs that differ only in case.
-        - Reject bzip2 and LZ4 input before changing outputs or indexes.
-        - Accept region lists from stdin while creating or updating indexes.
-        - Clip negative coordinates on both strands, retain region suffixes, and return failure for missing IDs while preserving valid results, including with reused empty indexes. [#618](https://github.com/shenwei356/seqkit/issues/618)
-    - `seqkit fish`:
-        - Write one highest-scoring primary BAM alignment per query ID; skip empty BAM references while retaining pass-through records, and reject duplicate reference IDs.
-        - Validate alignment parameters, ignore case in accuracy/NM statistics, and correct BAM reference names and program tags. [#618](https://github.com/shenwei356/seqkit/issues/618)
-        - Accept IUPAC ambiguity codes as mismatches; clip search ranges and reject invalid coordinates or mapping-quality thresholds.
-        - Keep tabs in query headers from adding result columns.
-    - `seqkit fish/watch`:
-        - Honor explicit FASTQ line widths in pass-through mode (`-x`).
-    - `seqkit fx2tab/seq/stats`:
-        - Report invalid quality scores without crashes or partial output. [#598](https://github.com/shenwei356/seqkit/issues/598)
-    - `seqkit fx2tab`:
-        - Include the file column in headers with `-H -f` and speed up GC-skew reporting with `-G` alone.
-        - Count repeated letters only once in `-B/-C` values, respecting `-I`, and report the complete alphabet with `-a` when input contains non-ASCII bytes.
-    - `seqkit genautocomplete`:
-        - Reject unsupported shells before creating output directories.
-    - `seqkit grep`:
-        - Speed up searches for a single pattern of up to 64 characters with 1-4 mismatches. By @DylanCosto. [#621](https://github.com/shenwei356/seqkit/pull/621)
-        - Honor `--delete-matched` in literal and mismatch sequence searches; retain all nonmatches with `-v` and an empty pattern file.
-        - Fix parallel mismatch searches and preserve each input's format; use less memory for sequence, regex, and region searches and small pattern sets.
-    - `seqkit grep/locate`:
-        - Preserve DNA reverse-strand matches after protein inputs and search proteins only on the positive strand.
-    - `seqkit grep/subseq`:
-        - Avoid crashes with extremely negative region coordinates.
-    - `seqkit head`:
-        - Reject empty or nonpositive length limits, including values below 1 bp, before changing outputs.
-    - `seqkit head/split2`:
-        - Use base-1000 K/M/G/T suffixes for sequence lengths; document base-1024 buffer sizes and file-growth thresholds.
-    - `seqkit locate`:
-        - Avoid adding an ellipsis to complete patterns and matches whose length equals `--max-len-to-show`.
-        - Combine command-line and file patterns, retain duplicate pattern IDs with a warning, reject empty patterns, and correct circular minus-strand coordinates. [#618](https://github.com/shenwei356/seqkit/issues/618)
-        - Preserve regex anchors and word boundaries in overlapping matches; speed up searches on both strands with many patterns when not using the FM-index.
-    - `seqkit merge-slides`:
-        - Preserve merged ends for contained windows. By @sixty-66. [#624](https://github.com/shenwei356/seqkit/pull/624)
-        - Correctly validate and merge ordered intervals. [#619](https://github.com/shenwei356/seqkit/issues/619)
-    - `seqkit merge-slides/tab2fx`:
-        - Reject invalid or overflowing buffer sizes before opening outputs.
-    - `seqkit mutate`:
-        - Skip invalid edit boundaries while retaining valid edits. [#619](https://github.com/shenwei356/seqkit/issues/619)
-        - Preserve colons in edit content and reject non-ASCII point replacements.
-    - `seqkit pair`:
-        - Preserve duplicate IDs and each mate's format. [#620](https://github.com/shenwei356/seqkit/issues/620)
-        - Speed up reads paired in input order and reduce memory use, including for unequal inputs when unpaired reads are not saved.
-    - `seqkit pair/split/split2`:
-        - Keep FASTA/FASTQ extensions in output filenames for bzip2 and LZ4 inputs.
-        - Check initial input before writing. [#620](https://github.com/shenwei356/seqkit/issues/620)
-    - `seqkit pair/rename/split/split2`:
-        - Preserve unrelated output-directory files, even with `--force`. [#620](https://github.com/shenwei356/seqkit/issues/620)
-    - `seqkit range`:
-        - Reject reversed positive ranges before changing output files, consistently with negative ranges.
-        - Stop reading at the requested positive end without parsing later records.
-        - Handle extremely negative ranges and preserve FASTA wrapping after skipped FASTQ inputs.
-    - `seqkit rename`:
-        - Keep duplicate suffixes increasing near the integer limit with `-N/--start-num`.
-    - `seqkit replace`:
-        - Preserve placeholder-like text in filenames when combining replacement symbols.
-        - Speed up name replacements that use record numbers or filename symbols.
-        - Validate key-value files and capture indices before changing outputs; preserve dollar signs in inserted file names and unmatched keys with `-K`.
-        - Reject FASTQ replacements that borrow qualities outside the match; clarify per-file record numbering. [#620](https://github.com/shenwei356/seqkit/issues/620)
-    - `seqkit restart`:
-        - Process records independently with `-s`, find matches across the circular boundary, and keep FASTQ qualities aligned.
-        - Detect overlapping matches as ambiguous, use less memory for repeated exact matches, and honor `-j`.
-        - Skip empty records in mismatch searches and avoid false reversed-protein matches.
+        - Return a nonzero status for missing IDs while keeping valid results. [#618](https://github.com/shenwei356/seqkit/issues/618)
     - `seqkit rmdup`:
-        - Honor explicit FASTQ line widths in duplicate-sequence output (`-d`) and avoid buffering each duplicate record before writing it.
-    - `seqkit sample`:
-        - Report loading errors. [#615](https://github.com/shenwei356/seqkit/issues/615)
+        - **Reduce memory use** for deduplication and duplicate ID reports (`-D`). [#625](https://github.com/shenwei356/seqkit/issues/625)
+        - **Add approximate deduplication with `-b/--use-bf`**. Tune Bloom filters with `--bf-num` and `--bf-size`. False positives can discard unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
+    - `seqkit grep`:
+        - **Speed up searches for a single pattern of up to 64 characters with 1–4 mismatches**. By @DylanCosto. [#621](https://github.com/shenwei356/seqkit/pull/621)
+        - Fix parallel mismatch searches and honor `--delete-matched` in sequence searches.
+    - `seqkit common/grep/locate/replace/rmdup/seq`:
+        - Speed up comparisons on both strands, especially for short reads.
+    - `seqkit amplicon`:
+        - Treat N as a degenerate base and choose the longest amplicon for overlapping primer matches. [#618](https://github.com/shenwei356/seqkit/issues/618)
+    - `seqkit bam`:
+        - Fix pass-through output and alignment statistics. [#616](https://github.com/shenwei356/seqkit/issues/616)
+        - Run toolbox stages in YAML order and reduce memory use with `--top-bam`.
+    - `seqkit common`:
+        - Make embedded matches reproducible and keep FASTQ qualities aligned. [#620](https://github.com/shenwei356/seqkit/issues/620)
+    - `seqkit concat`:
+        - Preserve descriptions when using custom IDs. [#614](https://github.com/shenwei356/seqkit/issues/614)
+    - `seqkit convert`:
+        - Improve quality encoding detection and validation. [#612](https://github.com/shenwei356/seqkit/issues/612)
+    - `seqkit fish`:
+        - Select the highest-scoring primary BAM alignment per query ID and correct alignment statistics. [#618](https://github.com/shenwei356/seqkit/issues/618)
+    - `seqkit head/split2`:
+        - Interpret K/M/G/T as powers of 1,000 for sequence lengths.
+    - `seqkit locate`:
+        - Combine command-line and file patterns and correct minus-strand coordinates on circular sequences. [#618](https://github.com/shenwei356/seqkit/issues/618)
+    - `seqkit merge-slides`:
+        - Fix interval merging and preserve window endpoints. Thanks to @sixty-66 for the endpoint fix. [#619](https://github.com/shenwei356/seqkit/issues/619), [#624](https://github.com/shenwei356/seqkit/pull/624)
+    - `seqkit pair`:
+        - Pair duplicate IDs one-to-one and use less memory for ordered reads. [#620](https://github.com/shenwei356/seqkit/issues/620)
+    - `seqkit pair/rename/split/split2`:
+        - Preserve unrelated files in output directories, even with `--force`. [#620](https://github.com/shenwei356/seqkit/issues/620)
+    - `seqkit restart`:
+        - Find matches across circular sequence boundaries and keep FASTQ qualities aligned.
     - `seqkit sample/sample2`:
-        - Reject NaN proportions and preserve empty FASTQ records when sampling by number. [#615](https://github.com/shenwei356/seqkit/issues/615)
-        - Accept multiple inputs with single-pass `-p`, restarting the same seed for each file.
-    - `seqkit sample2`:
-        - Reject multiple inputs with `-n` or `-2`; preserve empty FASTQ records and default wrapping in two-pass mode, and report malformed input in number mode.
-    - `seqkit sana`:
-        - Flush output correctly.
-    - `seqkit sana/scat`:
-        - Discard malformed FASTQ records with nonprintable or non-ASCII quality characters while preserving valid neighboring records.
-        - Speed up FASTQ output by avoiding per-character allocations.
-        - Recover FASTA records around junk or empty records; handle empty IDs, CRLF, line numbers, and file errors consistently. [#617](https://github.com/shenwei356/seqkit/issues/617)
+        - Support multiple inputs with single-pass `-p`, restarting the seed for each file.
     - `seqkit scat`:
-        - Reject malformed timing options before changing output files.
-        - Include LZ4-compressed FASTA/FASTQ files in default file discovery.
-        - Fix PID monitoring, rename/append handling, directory lists, and duplicate monitoring. [#617](https://github.com/shenwei356/seqkit/issues/617)
-        - Reduce idle CPU and memory use; avoid missed files after deletions and repeated output caused by monitoring output files.
+        - Detect LZ4 files, reduce idle resource use, and improve file monitoring. [#617](https://github.com/shenwei356/seqkit/issues/617)
     - `seqkit seq`:
-        - Honor explicit line widths with `-s` or `-q`, retaining single-line defaults; keep quality colors aligned after gaps and line wrapping with `-k`.
-        - Apply `--rna2dna` or `--dna2rna` to every selected record and honor zero maximum-quality limits; reject nonfinite quality limits.
-    - `seqkit seq/replace`:
-        - Handle empty filter patterns safely and apply the correct strand rules to DNA/RNA and protein regex filters.
-    - `seqkit shuffle`:
-        - Normalize CRLF sequence lines in two-pass output. [#615](https://github.com/shenwei356/seqkit/issues/615)
-    - `seqkit shuffle/sort`:
-        - Create valid empty output files in two-pass mode.
-    - `seqkit shuffle/sort/split`:
-        - Accept empty compressed files and empty stdin in two-pass mode without errors or leftover temporary files.
-        - Improve two-pass processing, including duplicate headers and leading FASTA comments.
-    - `seqkit sliding`:
-        - Skip empty circular records and avoid crashes with large greedy windows. [#619](https://github.com/shenwei356/seqkit/issues/619)
+        - Apply DNA/RNA conversion to every selected record and honor line widths with `-s` and `-q`.
     - `seqkit sort`:
-        - Sort arbitrarily long numbers correctly with `-N` and speed up natural sorting.
-        - Use less memory for single-pass sorting and two-pass sorting by ID/name or length.
-        - Correct sorting and output for mixed formats, case-insensitive comparisons, sequence prefixes, and empty sequences. [#602](https://github.com/shenwei356/seqkit/issues/602), [#603](https://github.com/shenwei356/seqkit/issues/603), [#604](https://github.com/shenwei356/seqkit/issues/604), [#605](https://github.com/shenwei356/seqkit/issues/605), [#606](https://github.com/shenwei356/seqkit/issues/606)
-    - `seqkit sort/split`:
-        - Accept headers containing tabs when sorting by sequence or splitting by region in two-pass mode.
+        - Reduce memory use and speed up natural sorting (`-N`).
+        - Reject mixed FASTA/FASTQ input. [#603](https://github.com/shenwei356/seqkit/issues/603)
+        - Fix case-insensitive sorting and make two-pass results consistent with single-pass sorting. [#602](https://github.com/shenwei356/seqkit/issues/602), [#604](https://github.com/shenwei356/seqkit/issues/604), [#605](https://github.com/shenwei356/seqkit/issues/605), [#606](https://github.com/shenwei356/seqkit/issues/606)
     - `seqkit split`:
-        - Escape region strings in output filenames so unrestricted sequences cannot write outside the output directory.
-        - Create balanced nonempty parts with `-p`. [#620](https://github.com/shenwei356/seqkit/issues/620)
-        - Honor FASTQ line widths and choose the correct extension for stdin starting with an empty FASTQ record.
-    - `seqkit split/split2`:
-        - Reject directory paths in output prefixes and extensions before creating files.
-        - Speed up repeated splits into directories with many files.
+        - Create balanced parts with `-p`. [#620](https://github.com/shenwei356/seqkit/issues/620)
     - `seqkit split2`:
-        - Reject conflicting modes/prefixes and keep paired boundaries and record counts aligned. [#620](https://github.com/shenwei356/seqkit/issues/620)
+        - Keep paired reads together at part boundaries. [#620](https://github.com/shenwei356/seqkit/issues/620)
     - `seqkit stats`:
-        - Infer sequence type from the first nonempty record and report zero `N50_num` and percentages when all sequences are empty.
-        - Retain valid results on read errors and continue with `--skip-err`. [#599](https://github.com/shenwei356/seqkit/issues/599)
-        - Correct quality statistics for negative Solexa scores and reject NaN values for `-N`.
+        - Keep valid results on read errors and continue with `--skip-err`. [#599](https://github.com/shenwei356/seqkit/issues/599)
     - `seqkit subseq`:
-        - Keep indexed and streamed extraction consistent for `--seq-type`, case-insensitive `--chr`, and `-R`.
-        - Preserve full headers and custom IDs; honor `-U` with `--quiet` and include missing IDs in warnings. Rebuild older ID-only indexes with `-U`.
-        - Correct BED/GTF clipping and large flank handling, reject invalid coordinates, and preserve BED reference IDs starting with `track` or `browser`.
-        - Accept GTF attributes with or without a trailing semicolon. [#600](https://github.com/shenwei356/seqkit/issues/600)
-        - Continue after empty inputs, honor FASTQ line widths for BED/GTF regions, and use less memory for large intervals.
-        - Avoid unnecessary indexing for `-r` without `--chr` and file-descriptor exhaustion across many indexed inputs.
+        - Preserve full headers and custom IDs. **Rebuild older ID-only indexes with `-U`.**
+        - Improve BED/GTF region clipping and GTF attribute parsing. [#600](https://github.com/shenwei356/seqkit/issues/600)
     - `seqkit sum`:
-        - Reduce memory use and speed up circular digests with large k-mers while preserving digest values.
-        - Include the sequence type in digests of empty files, honoring `-t` and `--rna2dna`.
-        - Return failure for unreadable or unprocessable files while retaining valid results. [#613](https://github.com/shenwei356/seqkit/issues/613)
-        - Keep digests stable when empty records are reordered and preserve percent signs in error paths.
-    - `seqkit tab2fx`:
-        - Preserve qualities with extra columns, reject unequal sequence/quality lengths, and process tables with many extra columns faster.
-        - Accept empty streams and continue after empty files.
+        - Speed up circular sequence digests.
     - `seqkit translate`:
-        - Protect input files from being overwritten when listing translation tables with `-l/-L`.
-        - Correct negative-frame translation of RNA and ambiguous bases, subsequence coordinates, and failed-frame headers; validate table/frame selections. [#619](https://github.com/shenwei356/seqkit/issues/619)
-        - With `-e`, emit empty sequences for untranslatable records and continue past leading empty records; clarify truncation and minimum-length options.
-        - Speed up translation of negative frames.
+        - Correct negative-frame translation of RNA and ambiguous bases. [#619](https://github.com/shenwei356/seqkit/issues/619)
 - [SeqKit v2.14.0](https://github.com/shenwei356/seqkit/releases/tag/v2.14.0) - 2026-09-24
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.14.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.14.0)
     - `seqkit`:

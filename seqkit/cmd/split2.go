@@ -70,8 +70,8 @@ The prefix of output files:
 The extension of output files:
   1. For stdin: .fast[aq]
   2. Others: same to the input file
-  3. Additional extension via the option -e/--extension, e.g.， outputting
-     gzipped files for plain text input:
+  3. Use -e/--extension to add an extension. For example, use .gz to
+     write BGZF files from plain text input.
          seqkit split2 -p 2 -O test tests/hairpin.fa -e .gz
 
 

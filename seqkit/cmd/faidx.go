@@ -127,49 +127,10 @@ Examples:
 			}
 		}
 
-		regions := make([]string, 0, 256)
 		if regionFile != "" {
 			checkOutputFiles([]string{regionFile}, []string{config.OutFile}, true)
-			for region, readErr := range readTextLines(regionFile) {
-				checkError(readErr)
-				if region != "" {
-					regions = append(regions, region)
-				}
-			}
-			if !quiet {
-				if len(regions) == 0 {
-					log.Warningf("%d patterns loaded from file", len(regions))
-				} else {
-					log.Infof("%d patterns loaded from file", len(regions))
-				}
-			}
 		}
-
-		// Validate every query before opening output or replacing an index.
-		queries := append(regions, files[1:]...)
-		faidxQueries := make([]faidxQuery, 0, len(queries))
-		var queriesRe []*regexp.Regexp
-		for _, query := range queries {
-			if useRegexp {
-				pattern := query
-				if ignoreCase {
-					pattern = "(?i)" + pattern
-				}
-				re, err := regexp.Compile(pattern)
-				if err != nil {
-					checkError(fmt.Errorf("invalid regular expression: %s", query))
-				}
-				queriesRe = append(queriesRe, re)
-			} else {
-				id, begin, end, err := parseRegion(query)
-				checkError(err)
-				suffix := query[len(id):]
-				if ignoreCase {
-					id = strings.ToLower(id)
-				}
-				faidxQueries = append(faidxQueries, faidxQuery{ID: id, Region: [2]int{begin, end}, Suffix: suffix})
-			}
-		}
+		faidxQueries, queriesRe := readIndexQueries(cmd, files[1:], quiet)
 
 		outfh, err := config.openOutput(config.OutFile)
 		checkError(err)
@@ -206,10 +167,8 @@ Examples:
 			}
 		}
 
-		if len(files) == 1 { // just creat .fai file
-			if len(regions) == 0 {
-				return
-			}
+		if len(faidxQueries) == 0 && len(queriesRe) == 0 {
+			return
 		}
 
 		var faidx *fai.Faidx
@@ -255,54 +214,36 @@ Examples:
 			for id = range id2head {
 				for _, re := range queriesRe {
 					if re.MatchString(id) {
-						faidxQueries = append(faidxQueries, faidxQuery{ID: id, Region: [2]int{1, -1}})
+						faidxQueries = append(faidxQueries, indexQuery{ID: id, Region: [2]int{1, -1}})
 						break
 					}
 				}
 			}
 		}
 
-		var region [2]int
 		var head string
 		var subseq []byte
 		var text []byte
 		var buffer *bytes.Buffer
 		var _s *seq.Seq
-		var alphabet *seq.Alphabet
 		for _, faidxQ := range faidxQueries {
 			head = id2head[faidxQ.ID]
-			region = faidxQ.Region
-			// Determine orientation before clipping the lower endpoint on either strand.
-			start, end := region[0], region[1]
-			reverse := start > end && !(start > 0 && end < 0)
-			if reverse {
-				start, end = end, start
-			}
+			start, end, reverse := faidxQ.bounds()
 			if start < -idx[head].Length {
 				start = 1
 			}
 			subseq, err = faidx.SubSeq(head, start, end)
 			checkError(err)
 			if reverse {
-				alphabet = config.Alphabet
-				if alphabet == nil {
-					alphabet = seq.DNAredundant
-					if bytes.ContainsAny(subseq, "uU") {
-						alphabet = seq.RNAredundant
-					}
-				}
+				alphabet := indexAlphabet(config.Alphabet, subseq)
 				_s, err = seq.NewSeqWithoutValidation(alphabet, subseq)
 				if err != nil {
-					checkError(fmt.Errorf("fail to compute reverse complemente sequence for region: %s:%d-%d", head, region[0], region[1]))
+					checkError(fmt.Errorf("failed to reverse complement region: %s:%d-%d", head, faidxQ.Region[0], faidxQ.Region[1]))
 				}
 				subseq = _s.RevComInplace().Seq
 			}
 
-			if !reverse && start > 0 && end < 0 { // Full record or a mixed/open region.
-				outfh.WriteString(fmt.Sprintf(">%s%s\n", head, faidxQ.Suffix))
-			} else {
-				outfh.WriteString(fmt.Sprintf(">%s:%d-%d\n", head, region[0], region[1]))
-			}
+			outfh.WriteString(">" + faidxQ.header(head, start, reverse) + "\n")
 			text, buffer = wrapByteSlice(subseq, config.LineWidth, buffer)
 			outfh.Write(text)
 
@@ -319,10 +260,94 @@ Examples:
 	},
 }
 
-type faidxQuery struct {
-	ID     string
-	Region [2]int
-	Suffix string // Original suffix for otherwise omitted mixed/open regions.
+// indexQuery represents a literal ID or a 1-based inclusive region.
+type indexQuery struct {
+	ID     string // Lookup key, folded for ordinary case-insensitive queries.
+	Region [2]int // Original endpoints, before clipping or strand conversion.
+	Suffix string // Original coordinate suffix, including the colon.
+}
+
+// readIndexQueries validates file and command-line queries before any writes.
+func readIndexQueries(cmd *cobra.Command, args []string, quiet bool) ([]indexQuery, []*regexp.Regexp) {
+	file := getFlagString(cmd, "region-file")
+	useRegexp := getFlagBool(cmd, "use-regexp")
+	ignoreCase := getFlagBool(cmd, "ignore-case")
+	fastq := cmd.Name() == "fqidx"
+	var queries []indexQuery
+	var patterns []*regexp.Regexp
+	add := func(query string) {
+		if useRegexp {
+			pattern := query
+			if ignoreCase {
+				pattern = "(?i)" + pattern
+			}
+			re, err := regexp.Compile(pattern)
+			if err != nil {
+				checkError(fmt.Errorf("invalid regular expression: %s", query))
+			}
+			patterns = append(patterns, re)
+			return
+		}
+		if ignoreCase {
+			query = strings.ToLower(query)
+		}
+		// A numeric FASTQ ID component need not fit in an int. Defer single
+		// positions until lookup fails, but validate explicit ranges now.
+		if fastq && !strings.Contains(query[strings.LastIndexByte(query, ':')+1:], "-") {
+			queries = append(queries, indexQuery{ID: query, Region: [2]int{1, -1}})
+			return
+		}
+		id, begin, end, err := parseRegion(query)
+		checkError(err)
+		queries = append(queries, indexQuery{ID: id, Region: [2]int{begin, end}, Suffix: query[len(id):]})
+	}
+	if file != "" {
+		for line, err := range readTextLines(file) {
+			checkError(err)
+			if line != "" {
+				add(line)
+			}
+		}
+		if !quiet {
+			if n := len(queries) + len(patterns); n == 0 {
+				log.Warningf("%d patterns loaded from file", n)
+			} else {
+				log.Infof("%d patterns loaded from file", n)
+			}
+		}
+	}
+	for _, arg := range args {
+		add(arg)
+	}
+	return queries, patterns
+}
+
+// bounds determines orientation before clipping either endpoint.
+func (q indexQuery) bounds() (start, end int, reverse bool) {
+	start, end = q.Region[0], q.Region[1]
+	if start > end && !(start > 0 && end < 0) {
+		return end, start, true
+	}
+	return start, end, false
+}
+
+// header preserves open and mixed ranges and expands single-base coordinates.
+func (q indexQuery) header(name string, start int, reverse bool) string {
+	if !reverse && start > 0 && q.Region[1] < 0 {
+		return name + q.Suffix
+	}
+	return fmt.Sprintf("%s:%d-%d", name, q.Region[0], q.Region[1])
+}
+
+// indexAlphabet uses RNA complements when the requested span contains uracil.
+func indexAlphabet(alphabet *seq.Alphabet, bases []byte) *seq.Alphabet {
+	if alphabet != nil {
+		return alphabet
+	}
+	if bytes.ContainsAny(bases, "uU") {
+		return seq.RNAredundant
+	}
+	return seq.DNAredundant
 }
 
 func init() {
@@ -369,6 +394,9 @@ var reRegionOnlyBegin = regexp.MustCompile(`^(.+?):(\-?\d+)\-$`)
 var reRegionOnlyEnd = regexp.MustCompile(`^(.+?):\-(\-?\d+)$`)
 
 func parseRegion(region string) (id string, begin int, end int, err error) {
+	if !strings.Contains(region, ":") {
+		return region, 1, -1, nil
+	}
 	var found []string
 	if reRegionFull.MatchString(region) {
 		found = reRegionFull.FindStringSubmatch(region)
