@@ -135,6 +135,24 @@ func TestSeqColorQualityPositions(t *testing.T) {
 	}
 }
 
+// TestSeqColorChunks compares a wrapped line crossing a color chunk boundary
+// with separately colored fragments. The last base uses a distinct quality.
+func TestSeqColorChunks(t *testing.T) {
+	color := func(bases, scores, width string) string {
+		t.Helper()
+		out, stderr, err := runCLI(t, "@s\n"+bases+"\n+\n"+scores+"\n", "seq", "-k", "-s", "-w", width)
+		if err != nil {
+			t.Fatalf("color: %v %s", err, stderr)
+		}
+		return out
+	}
+	bases, scores := strings.Repeat("A", 4096), strings.Repeat("!", 4096)
+	want := strings.TrimSuffix(color(bases, scores, "0"), "\n") + color("C", "I", "0") + color("G", "#", "0")
+	if got := color(bases+"CG", scores+"I#", "4097"); got != want {
+		t.Fatal("wrapping or quality colors shifted across chunks")
+	}
+}
+
 // TestSeqValidateLeadingEmptyRecords applies the inferred type to later records,
 // while leaving sequence validation optional.
 func TestSeqValidateLeadingEmptyRecords(t *testing.T) {

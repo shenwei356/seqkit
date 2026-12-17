@@ -141,8 +141,8 @@ github.com/ruudk/golang-pdf417 v0.0.0-20201230142125-a7e3863a1245/go.mod h1:pQAZ
 github.com/scylladb/termtables v0.0.0-20191203121021-c4c0b6d42ff4/go.mod h1:C1a7PQSMz9NShzorzCiG2fk9+xuCgLkPeCvMHYR2OWg=
 github.com/shenwei356/bgzip v0.1.1 h1:hVORj5hctiyyn8CVYIto0QyT+kon835zpEW0JYLrUNg=
 github.com/shenwei356/bgzip v0.1.1/go.mod h1:IR8fN6dXHJYxX2Ez0IOjfHgDK8YkyxYLKrNltJB7CtE=
-github.com/shenwei356/bio v0.17.0 h1:fXyaLiWUeLWvPL3pKfO3O9K7z1o9qglP3I441Q3aZYg=
-github.com/shenwei356/bio v0.17.0/go.mod h1:6aaXpAOzvV8qiZgOVcPe/ZAp/1Y2/HfiWzw0tolyBO8=
+github.com/shenwei356/bio v0.18.0 h1:Z8a6gCPc7XriGOAxntI7+x1tX3PSDsjUdSsEueizMRw=
+github.com/shenwei356/bio v0.18.0/go.mod h1:6aaXpAOzvV8qiZgOVcPe/ZAp/1Y2/HfiWzw0tolyBO8=
 github.com/shenwei356/bwt v0.6.1 h1:BDS1nhhIxiC284OKtLBUgy+U5L/7WrvT/ehOExB/DSA=
 github.com/shenwei356/bwt v0.6.1/go.mod h1:2pciIGqLh9Xl3NhbPHAie69rigG0W7xDa0gVHLT+G7g=
 github.com/shenwei356/go-logging v0.0.0-20171012171522-c6b9702d88ba h1:UvnrxFDPmz7agYX0eQ2JEorTKn1ORnZ9dT5OzbjPvK8=

@@ -557,6 +557,8 @@ Attention:
   6. Toolbox stages run in the order written in the YAML configuration.
      Output paths and required parameters are checked before processing.
   7. Toolbox Match/Mismatch counts exclude insertions and deletions.
+  8. AlnContext requires a plain or BGZF FASTA reference. Convert ordinary
+     gzip with bgzip or seqkit seq ref.fa.gz -o output.fa.gz.
 
 `,
 	Run: func(cmd *cobra.Command, args []string) {
@@ -1507,7 +1509,7 @@ func init() {
 	bamCmd.Flags().BoolP("idx-stat", "i", false, "fast statistics based on the BAM index")
 	bamCmd.Flags().BoolP("idx-count", "C", false, "fast read per reference counting based on the BAM index")
 	bamCmd.Flags().StringP("count", "c", "", "count reads per reference and save to this file")
-	bamCmd.Flags().StringP("tool", "T", "", "invoke toolbox in YAML format (see documentation)")
+	bamCmd.Flags().StringP("tool", "T", "", "invoke YAML toolbox (AlnContext accepts plain or BGZF FASTA)")
 	bamCmd.Flags().BoolP("log", "L", false, "log10(x+1) transform numeric values")
 	bamCmd.Flags().BoolP("reset", "R", false, "reset histogram after every report")
 	bamCmd.Flags().BoolP("pass", "x", false, "passthrough mode (forward filtered BAM to output)")

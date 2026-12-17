@@ -37,7 +37,7 @@ func TestBamToolboxPreflight(t *testing.T) {
 
 // TestBamToolboxOutputAliases protects every input and separate stage output.
 func TestBamToolboxOutputAliases(t *testing.T) {
-	for _, target := range []string{"bam", "yaml", "reference", "index", "output", "other stage"} {
+	for _, target := range []string{"bam", "yaml", "reference", "index", "compact", "output", "other stage"} {
 		t.Run(target, func(t *testing.T) {
 			dir := t.TempDir()
 			in := bamFixture(t, dir, "in.bam", true)
@@ -54,6 +54,8 @@ func TestBamToolboxOutputAliases(t *testing.T) {
 				tsv = ref
 			case "index":
 				tsv = index
+			case "compact":
+				tsv = auditInput(t, dir, "ref.fa.fai.bin", "keep")
 			case "output":
 				tsv = out
 			case "other stage":
@@ -61,7 +63,7 @@ func TestBamToolboxOutputAliases(t *testing.T) {
 				extra = fmt.Sprintf("\nAccStats: {Tsv: %q}", tsv)
 			}
 			config := fmt.Sprintf("Dump: {Fields: [Read], Tsv: %q}%s", tsv, extra)
-			if target == "reference" || target == "index" {
+			if target == "reference" || target == "index" || target == "compact" {
 				config += fmt.Sprintf("\nAlnContext: {Ref: %q, LeftShift: 0, RightShift: 1, RegexStart: A}", ref)
 			}
 			auditInput(t, dir, "config.yaml", config)
@@ -229,5 +231,41 @@ func TestBamContextSharedIndex(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestBamContextGzip checks the conversion hint even without a gzip suffix.
+func TestBamContextGzip(t *testing.T) {
+	dir := t.TempDir()
+	in := bamFixture(t, dir, "in.bam", true)
+	ref := auditInput(t, dir, "ref.fa", string(compressedInput(t, ".gz", ">chr1\nACGT\n")))
+	config := fmt.Sprintf("AlnContext: {Ref: %q, LeftShift: 0, RightShift: 1}", ref)
+	_, stderr, err := runCLI(t, "", "bam", in, "-T", config)
+	if err == nil || !strings.Contains(stderr, "bgzip") || !strings.Contains(stderr, "seqkit seq") {
+		t.Fatalf("expected gzip conversion advice: %v %s", err, stderr)
+	}
+}
+
+// TestBamContextBGZF exercises a BGZF reference through the full toolbox pipeline.
+func TestBamContextBGZF(t *testing.T) {
+	dir := t.TempDir()
+	in := bamFixture(t, dir, "in.bam", true)
+	ref := auditInput(t, dir, "ref.fa.gz", string(compressedInput(t, ".bgz", ">chr1\n"+strings.Repeat("A", 100)+"\n")))
+	for _, out := range []string{ref + ".gzi", filepath.Join(dir, "reads.tsv")} {
+		config := fmt.Sprintf("AlnContext: {Ref: %q, LeftShift: 0, RightShift: 1, RegexStart: '^A$'}\nDump: {Fields: [Read], Tsv: %q}\nSink: true", ref, out)
+		_, se, err := runCLI(t, "", "bam", in, "--quiet", "-T", config)
+		if out == ref+".gzi" {
+			if err == nil {
+				t.Fatal("accepted GZI output")
+			}
+			continue
+		}
+		data, readErr := os.ReadFile(out)
+		if err != nil || readErr != nil || string(data) != "Read\nr1\nr2\n" {
+			t.Fatalf("BGZF reference: %v %v %s", err, readErr, se)
+		}
+		if _, err = os.Stat(ref + ".gzi"); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

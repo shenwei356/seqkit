@@ -46,25 +46,23 @@ var subseqCmd = &cobra.Command{
 	Long: fmt.Sprintf(`get subsequences by region/gtf/bed, including flanking sequences.
 
 Attention:
-  1. When extracting with BED/GTF from plain text FASTA files, the order of output sequences
-     are random. To keep the order, just compress the FASTA file (input.fasta) and use the
-     compressed one (input.fasta.gz) as the input.
+  1. BED/GTF queries visit records in input order. Plain and BGZF FASTA
+     use .seqkit.fai for direct region reads, plus .gzi for BGZF.
+     FASTQ and ordinary gzip inputs are streamed.
   2. Use "seqkit grep" for extracting subsets of sequences.
      "seqtk subseq seqs.fasta id.txt" equals to
      "seqkit grep -f id.txt seqs.fasta"
   3. With -r and no --chr, sequences are read in input order without loading or
      creating an index, unless -U/--update-faidx is given.
-   4. BED coordinates must be non-negative; GTF coordinates must be positive.
+  4. BED coordinates must be non-negative and GTF coordinates positive.
       Flanking regions are clipped to sequence boundaries. A missing flank
       produces an empty sequence.
-   5. With -r, coordinate suffixes are added only with -R, including with --chr.
+  5. With -r, coordinate suffixes are added only with -R, including with --chr.
       Rebuild older ID-only .seqkit.fai indexes with -U to retain full headers.
-   6. --seq-type applies to both indexed and streamed input, including reverse
+  6. --seq-type applies to both indexed and streamed input, including reverse
       complements.
 
-Recommendation:
-  1. Use plain FASTA file, so seqkit could utilize FASTA index.
-  2. The flag -U/--update-faidx is recommended to ensure the .fai file matches the FASTA file.
+Use -U to rebuild indexes after editing or recompressing the input.
 
 The definition of region is 1-based and with some custom design.
 
@@ -221,34 +219,30 @@ Examples:
 		// Streaming region extraction needs no index unless -U explicitly requests one.
 		useIndex := region == "" || len(chrs) > 0 || updateFaidx
 		// Detect indexed inputs before opening output, including indexes of later files.
-		type inputFormat struct {
-			alphabet *seq.Alphabet
-			fastq    bool
-		}
-		plainInputs := make(map[string]inputFormat)
+		indexed := make(map[string]bool) // file to BGZF status
 		var indexOutputs []string
 		// Repeated inputs may reuse one index, but different inputs must not share a writer.
 		seenIndexOutputs := make(map[[2]string]bool)
 		for _, file := range files {
-			if isStdin(file) || !isPlainFile(file) {
+			if !isStdin(file) {
+				checkOutputFiles(indexSidecars(file), []string{outFile}, true)
+			}
+			direct, bgzf := indexableInput(file)
+			if !direct {
 				continue
 			}
-			alphabet2, isFastq, err := guessAlphabet(file)
-			if err != io.EOF {
-				checkError(err)
+			format, err := fai.DetectFormat(file)
+			fastq := format == fai.FASTQ
+			checkError(err)
+			if useIndex && !fastq {
+				indexed[file] = bgzf
 			}
-			// Indexed records must use the same explicit alphabet as streamed records.
-			if alphabet != nil {
-				alphabet2 = alphabet
-			}
-			if useIndex {
-				plainInputs[file] = inputFormat{alphabet2, isFastq}
-			}
-			if !isFastq {
-				fileFai := file + ".seqkit.fai"
+			for _, fileFai := range fullIndexPaths(file, bgzf) {
+				if fastq {
+					continue
+				}
 				checkError(checkFASTAIndexFile(fileFai))
-				checkOutputFiles([]string{fileFai}, []string{outFile}, true)
-				if useIndex && (updateFaidx || fileNotExists(fileFai)) {
+				if useIndex && (updateFaidx || fileNotExists(file+".seqkit.fai") || fileNotExists(fileFai)) {
 					indexPath, err := resolvedPath(fileFai)
 					checkError(err)
 					inputPath, err := filepath.Abs(file)
@@ -278,130 +272,86 @@ Examples:
 		defer closeOutput(outfh)
 
 		for _, file := range files {
-			// plain fasta, using Faidx
-			if format, ok := plainInputs[file]; ok {
-				alphabet2, isFastq := format.alphabet, format.fastq
-
-				id2name := make(map[string][]byte)
-
-				if !isFastq { // ok, it's fasta!
-					// Indexed extraction bypasses the streaming format reset below.
-					fastx.ForcelyOutputFastq = false
-					fileFai := file + ".seqkit.fai"
-
-					if FileExists(fileFai) && updateFaidx {
-						checkError(removeFASTAIndex(fileFai))
-						if !quiet {
-							log.Infof("delete the old FASTA index file: %s", fileFai)
-						}
-					}
-
-					if !quiet {
-						log.Infof("create or read FASTA index ...")
-					}
-
-					// faidx, err := fai.New(file)
-					// checkError(err)
-					// Shared indexes retain complete headers so custom IDs are parsed only once.
-					faidx := getFaidx(file, `^(.+)$`, quiet)
-
-					if len(faidx.Index) == 0 {
-						checkError(faidx.Close())
-						log.Warningf("  0 records loaded from %s, please check if it matches the fasta file, or switch on the flag -U/--update-faidx", fileFai)
-						continue
-					} else if !quiet {
-						log.Infof("  %d records loaded from %s", len(faidx.Index), fileFai)
-					}
-
-					var id string
-					for head := range faidx.Index {
-						id = string(fastx.ParseHeadID(idRe, []byte(head)))
-						// Match ID-only indexes by keeping the first record for repeated IDs.
-						if previous, ok := id2name[id]; ok && faidx.Index[string(previous)].Start < faidx.Index[head].Start {
-							continue
-						}
-						id2name[id] = []byte(head)
-					}
-
-					var chr2 string
-					if region != "" {
-						if len(chrs) > 0 {
-							for _, chr := range chrs {
-								head, found := id2name[chr]
-								chr2 = string(head)
-								r, ok := faidx.Index[chr2]
-								if !found || !ok {
-									log.Warningf(`sequence (%s) not found in file: %s`, chr, file)
-									continue
-								}
-
-								subseq := subseqByFaix(faidx, chr2, r, start, end)
-								record, err := fastx.NewRecordWithoutValidation(alphabet2, []byte(chr), []byte(chr2), nil, subseq)
-								checkError(err)
-								if idRegexp == fastx.DefaultIDRegexp {
-									restoreDescription(record)
-								}
-								writeSubseqRegion(outfh, record, config.LineWidth, start, end, appendRegionCoord)
-							}
-							checkError(faidx.Close())
-							continue
-						} else {
-							// read all sequence
-						}
-
-					} else if gtfFile != "" {
-						for chr := range gtfFeaturesMap {
-							// Annotation readers already applied the case-insensitive --chr filter.
-
-							head, found := id2name[chr]
-							chr2 = string(head)
-							r, ok := faidx.Index[chr2]
-							if !found || !ok {
-								log.Warningf(`sequence (%s) not found in file: %s`, chr, file)
-								continue
-							}
-
-							subseq := subseqByFaix(faidx, chr2, r, 1, -1)
-							record, err := fastx.NewRecord(alphabet2, []byte(chr), head, []byte{}, subseq)
-							checkError(err)
-
-							subseqByGTFFile(outfh, record, config.LineWidth,
-								gtfFeaturesMap, choosedFeatures,
-								onlyFlank, upStream, downStream, gtfTag)
-						}
-
-						checkError(faidx.Close())
-						continue
-					} else if bedFile != "" {
-						for chr := range bedFeatureMap {
-							// Annotation readers already applied the case-insensitive --chr filter.
-
-							head, found := id2name[chr]
-							chr2 = string(head)
-							r, ok := faidx.Index[chr2]
-							if !found || !ok {
-								log.Warningf(`sequence (%s) not found in file: %s`, chr, file)
-								continue
-							}
-
-							subseq := subseqByFaix(faidx, chr2, r, 1, -1)
-							record, err := fastx.NewRecord(alphabet2, []byte(chr), head, []byte{}, subseq)
-							checkError(err)
-
-							subSeqByBEDFile(outfh, record, config.LineWidth,
-								bedFeatureMap,
-								onlyFlank, upStream, downStream)
-						}
-
-						checkError(faidx.Close())
-						continue
-					}
-
-					checkError(faidx.Close())
+			if bgzf, ok := indexed[file]; ok {
+				idx, err := openFullIndex(file, fai.FASTA, updateFaidx, 0)
+				checkError(err)
+				if !quiet {
+					log.Infof("%d records loaded from %s.seqkit.fai", len(idx.ids), file)
 				}
-
+				if region != "" && len(chrs) == 0 {
+					// -U requested an index, but all records are cheaper to stream.
+					idx.close()
+				} else {
+					fastx.ForcelyOutputFastq = false
+					// Resolve repeated IDs to the first physical record, as faidx does.
+					heads := make(map[string]string, len(idx.ids))
+					order := make([]string, 0, len(idx.ids))
+					fileAlphabet := alphabet
+					for _, head := range idx.ids {
+						id := string(fastx.ParseHeadID(idRe, []byte(head)))
+						if _, seen := heads[id]; !seen {
+							heads[id] = head
+							order = append(order, id)
+						}
+						// Guess from a bounded prefix, avoiding a full chromosome read.
+						if fileAlphabet == nil && idx.length(head) > 0 {
+							limit := config.AlphabetGuessSeqLength
+							if limit == 0 {
+								limit = -1
+							}
+							fileAlphabet = seq.GuessAlphabetLessConservatively(idx.span(head, 1, limit).Seq)
+						}
+					}
+					warnMissing := func(id string) {
+						if _, ok := heads[id]; !ok {
+							log.Warningf("sequence (%s) not found in file: %s", id, file)
+						}
+					}
+					if region != "" {
+						for _, id := range chrs {
+							warnMissing(id)
+						}
+						if !bgzf {
+							order = chrs
+						}
+					} else {
+						for id := range gtfFeaturesMap {
+							warnMissing(id)
+						}
+						for id := range bedFeatureMap {
+							warnMissing(id)
+						}
+					}
+					for _, id := range order {
+						head, ok := heads[id]
+						if !ok {
+							continue
+						}
+						record := &fastx.Record{ID: []byte(id), Name: []byte(head), Seq: &seq.Seq{Alphabet: fileAlphabet}}
+						if region != "" {
+							if _, ok := chrsMap[id]; !ok {
+								continue
+							}
+							if appendRegionCoord && idRegexp == fastx.DefaultIDRegexp {
+								restoreDescription(record)
+							}
+							name := regionName(record, start, end, appendRegionCoord)
+							if l, r, ok := nonemptySubLocation(idx.length(head), start, end); ok {
+								checkError(idx.WriteSubSeqAs(outfh.Writer, head, string(name), l, r, lineWidth))
+							} else {
+								record.Name = name
+								record.FormatToWriter(outfh, lineWidth)
+							}
+						} else if gtfFile != "" && len(gtfFeaturesMap[id]) > 0 {
+							subseqByGTFFile(outfh, record, idx, lineWidth, gtfFeaturesMap, choosedFeatures, onlyFlank, upStream, downStream, gtfTag)
+						} else if len(bedFeatureMap[id]) > 0 {
+							subSeqByBEDFile(outfh, record, idx, lineWidth, bedFeatureMap, onlyFlank, upStream, downStream)
+						}
+					}
+					idx.close()
+					continue
+				}
 			}
-
 			var record *fastx.Record
 			var fastxReader *fastx.Reader
 			// Parse all sequences
@@ -451,7 +401,7 @@ Examples:
 						continue
 					}
 
-					subseqByGTFFile(outfh, record, config.LineWidth,
+					subseqByGTFFile(outfh, record, nil, config.LineWidth,
 						gtfFeaturesMap, choosedFeatures,
 						onlyFlank, upStream, downStream, gtfTag)
 
@@ -461,7 +411,7 @@ Examples:
 						continue
 					}
 
-					subSeqByBEDFile(outfh, record, config.LineWidth,
+					subSeqByBEDFile(outfh, record, nil, config.LineWidth,
 						bedFeatureMap,
 						onlyFlank, upStream, downStream)
 				}
@@ -481,20 +431,34 @@ func subseqByRegion(outfh *xopen.Writer, record *fastx.Record, lineWidth int, st
 	} else {
 		record.Seq = &seq.Seq{Alphabet: record.Seq.Alphabet}
 	}
-	writeSubseqRegion(outfh, record, lineWidth, start, end, appendRegionCoord)
+	record.Name = regionName(record, start, end, appendRegionCoord)
+	record.FormatToWriter(outfh, lineWidth)
 }
 
-// writeSubseqRegion keeps indexed and streamed region headers consistent.
-func writeSubseqRegion(outfh *xopen.Writer, record *fastx.Record, lineWidth, start, end int, appendRegionCoord bool) {
+// regionName keeps indexed and streamed region headers consistent.
+func regionName(record *fastx.Record, start, end int, appendRegionCoord bool) []byte {
 	if appendRegionCoord {
-		record.Name = fmt.Appendf(nil, "%s:%d-%d %s", record.ID, start, end, record.Desc)
+		return fmt.Appendf(nil, "%s:%d-%d %s", record.ID, start, end, record.Desc)
 	}
-	record.FormatToWriter(outfh, lineWidth)
+	return record.Name
 }
 
 // annotationSubseq clips absolute annotation coordinates without interpreting zero
 // as the sequence end. Length-limited additions also avoid flank-length overflow.
 func annotationSubseq(sequence *seq.Seq, start, end int, negative, onlyFlank bool, upStream, downStream int) *seq.Seq {
+	left, right := annotationBounds(len(sequence.Seq), start, end, negative, onlyFlank, upStream, downStream)
+	if left >= right {
+		return &seq.Seq{Alphabet: sequence.Alphabet}
+	}
+	part := sequence.SubSeq(left+1, right)
+	if negative {
+		part.RevComInplace()
+	}
+	return part
+}
+
+// annotationBounds returns the clipped half-open span, including requested flanks.
+func annotationBounds(length, start, end int, negative, onlyFlank bool, upStream, downStream int) (int, int) {
 	if negative {
 		upStream, downStream = downStream, upStream
 	}
@@ -508,28 +472,44 @@ func annotationSubseq(sequence *seq.Seq, start, end int, negative, onlyFlank boo
 			start = end
 		}
 	}
-	length := len(sequence.Seq)
 	start = max(0, min(length, start-upStream))
 	end = max(0, min(length, end))
 	end += min(downStream, length-end)
-	if start >= end {
-		return &seq.Seq{Alphabet: sequence.Alphabet}
-	}
-	subsequence := sequence.SubSeq(start+1, end)
-	if negative {
-		subsequence.RevComInplace()
-	}
-	return subsequence
+	return start, end
 }
 
-func subseqByGTFFile(outfh *xopen.Writer, record *fastx.Record, lineWidth int,
+// writeAnnotation streams indexed forward spans. Reverse complements still
+// need the selected bases in memory, but never the entire reference by default.
+func writeAnnotation(out *xopen.Writer, record *fastx.Record, idx *indexedFastx, width int,
+	name string, start, end int, negative, onlyFlank bool, upStream, downStream int) {
+	var part *seq.Seq
+	if idx == nil {
+		part = annotationSubseq(record.Seq, start, end, negative, onlyFlank, upStream, downStream)
+	} else {
+		head := string(record.Name)
+		left, right := annotationBounds(idx.length(head), start, end, negative, onlyFlank, upStream, downStream)
+		if left >= right {
+			part = &seq.Seq{Alphabet: record.Seq.Alphabet}
+		} else if !negative {
+			checkError(idx.WriteSubSeqAs(out.Writer, head, name, left+1, right, width))
+			return
+		} else {
+			part = idx.span(head, left+1, right)
+			part.Alphabet = record.Seq.Alphabet
+			part.RevComInplace()
+		}
+	}
+	result := fastx.Record{Name: []byte(name), Seq: part}
+	result.FormatToWriter(out, width)
+}
+
+func subseqByGTFFile(outfh *xopen.Writer, record *fastx.Record, idx *indexedFastx, lineWidth int,
 	gtfFeaturesMap map[string]type2gtfFeatures, choosedFeatures []string,
 	onlyFlank bool, upStream int, downStream int, gtfTag string) {
 
 	seqname := string(record.ID)
 
 	var strand, tag, outname, flankInfo string
-	var subseq *seq.Seq
 
 	featsMap := make(map[string]struct{}, len(choosedFeatures))
 	for _, feat := range choosedFeatures {
@@ -544,9 +524,6 @@ func subseqByGTFFile(outfh *xopen.Writer, record *fastx.Record, lineWidth int,
 			}
 		}
 		for _, feature := range gtfFeaturesMap[seqname][featureType] {
-			subseq = annotationSubseq(record.Seq, feature.Start, feature.End,
-				feature.Strand != nil && *feature.Strand == "-", onlyFlank, upStream, downStream)
-
 			if feature.Strand == nil {
 				strand = "."
 			} else {
@@ -579,30 +556,19 @@ func subseqByGTFFile(outfh *xopen.Writer, record *fastx.Record, lineWidth int,
 				flankInfo = ""
 			}
 			outname = fmt.Sprintf("%s_%d-%d:%s%s %s", record.ID, feature.Start, feature.End, strand, flankInfo, tag)
-			var newRecord *fastx.Record
-			var err error
-			if len(subseq.Qual) > 0 {
-				newRecord, err = fastx.NewRecordWithQualWithoutValidation(record.Seq.Alphabet, []byte(outname), []byte(outname), []byte{}, subseq.Seq, subseq.Qual)
-			} else {
-				newRecord, err = fastx.NewRecordWithoutValidation(record.Seq.Alphabet, []byte(outname), []byte(outname), []byte{}, subseq.Seq)
-			}
-			checkError(err)
-			newRecord.FormatToWriter(outfh, lineWidth)
+			writeAnnotation(outfh, record, idx, lineWidth, outname, feature.Start, feature.End,
+				strand == "-", onlyFlank, upStream, downStream)
 		}
 	}
 }
 
-func subSeqByBEDFile(outfh *xopen.Writer, record *fastx.Record, lineWidth int,
+func subSeqByBEDFile(outfh *xopen.Writer, record *fastx.Record, idx *indexedFastx, lineWidth int,
 	bedFeatureMap map[string][]BedFeature,
 	onlyFlank bool, upStream, downStream int) {
 	seqname := string(record.ID)
 
 	var strand, geneID, outname, flankInfo string
-	var subseq *seq.Seq
 	for _, feature := range bedFeatureMap[seqname] {
-		subseq = annotationSubseq(record.Seq, feature.Start, feature.End,
-			feature.Strand != nil && *feature.Strand == "-", onlyFlank, upStream, downStream)
-
 		if feature.Strand == nil {
 			strand = "."
 		} else {
@@ -632,22 +598,15 @@ func subSeqByBEDFile(outfh *xopen.Writer, record *fastx.Record, lineWidth int,
 			flankInfo = ""
 		}
 		outname = fmt.Sprintf("%s_%d-%d:%s%s %s", record.ID, feature.Start, feature.End, strand, flankInfo, geneID)
-		var newRecord *fastx.Record
-		var err error
-		if len(subseq.Qual) > 0 {
-			newRecord, err = fastx.NewRecordWithQualWithoutValidation(record.Seq.Alphabet, []byte(outname), []byte(outname), []byte{}, subseq.Seq, subseq.Qual)
-		} else {
-			newRecord, err = fastx.NewRecordWithoutValidation(record.Seq.Alphabet, []byte(outname), []byte(outname), []byte{}, subseq.Seq)
-		}
-		checkError(err)
-		newRecord.FormatToWriter(outfh, lineWidth)
+		writeAnnotation(outfh, record, idx, lineWidth, outname, feature.Start, feature.End,
+			strand == "-", onlyFlank, upStream, downStream)
 	}
 }
 
 func init() {
 	RootCmd.AddCommand(subseqCmd)
 
-	subseqCmd.Flags().StringSliceP("chr", "", []string{}, "select limited sequence with sequence IDs when using --gtf or --bed (multiple value supported, case ignored)")
+	subseqCmd.Flags().StringSliceP("chr", "", []string{}, "select sequence IDs (repeatable, case ignored for --gtf and --bed)")
 	subseqCmd.Flags().StringP("region", "r", "", "by region. "+
 		"e.g 1:12 for first 12 bases, -12:-1 for last 12 bases,"+
 		` 13:-1 for cutting first 12 bases. type "seqkit subseq -h" for more examples`)
@@ -661,5 +620,5 @@ func init() {
 	subseqCmd.Flags().StringP("bed", "", "", "by tab-delimited BED file")
 	subseqCmd.Flags().StringP("gtf-tag", "", "gene_id", `output this tag as sequence comment`)
 
-	subseqCmd.Flags().BoolP("update-faidx", "U", false, "update the fasta index file if it exists. Use this if you are not sure whether the fasta file changed")
+	subseqCmd.Flags().BoolP("update-faidx", "U", false, "rebuild the plain or BGZF FASTA index")
 }

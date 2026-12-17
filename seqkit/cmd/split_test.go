@@ -233,7 +233,12 @@ func TestSplitPreservesUnrelatedFiles(t *testing.T) {
 		outdir := filepath.Join(dir, "out")
 		keep := auditInput(t, outdir, "keep.txt", "keep")
 		extra := auditInput(t, outdir, "a.part_003.fa", "old extra")
-		for _, mode := range [][]string{nil, {"-f"}} {
+		modes := [][]string{nil, {"-f"}}
+		if command == "split" {
+			// Replacing a part must work even when optional sidecars are absent.
+			modes = append(modes, []string{"-2", "-f"})
+		}
+		for _, mode := range modes {
 			_, stderr, err := runCLI(t, "", append([]string{command, file, "-s", "1", "-O", outdir}, mode...)...)
 			if err != nil {
 				t.Fatalf("split: %v %s", err, stderr)
@@ -426,6 +431,38 @@ func TestSplitRegionFilenames(t *testing.T) {
 				if err != nil || string(data) != fmt.Sprintf(">r%d\n%s\n", i, tc.bases) {
 					t.Fatalf("region %d output changed: %v", i, err)
 				}
+			}
+		})
+	}
+}
+
+// TestSplitTwoPassFASTQ preserves qualities in both sequential and grouped output.
+func TestSplitTwoPassFASTQ(t *testing.T) {
+	dir := t.TempDir()
+	data := "@b\nACGT\n+\n1234\n@a\nACTG\n+\nIJKL\n@c\nGTCA\n+\n5678\n"
+	file := auditInput(t, dir, "in.fq.gz", string(compressedInput(t, ".bgz", data)))
+	for _, flags := range [][]string{{"-s", "2"}, {"-p", "2"}, {"-i"}, {"-r", "1:2"}} {
+		t.Run(flags[0], func(t *testing.T) {
+			out := filepath.Join(t.TempDir(), "parts")
+			args := append([]string{"split", "-2", "-O", out, file}, flags...)
+			if _, se, err := runCLI(t, "", args...); err != nil {
+				t.Fatalf("split: %v %s", err, se)
+			}
+			paths, err := filepath.Glob(filepath.Join(out, "*.fq.gz"))
+			expected := 2
+			if flags[0] == "-i" {
+				expected = 3
+			}
+			if err != nil || len(paths) != expected {
+				t.Fatalf("wrong part count: %d %v", len(paths), err)
+			}
+			got, se, err := runCLI(t, "", append([]string{"seq"}, paths...)...)
+			want := data
+			if flags[0] == "-i" {
+				want = "@a\nACTG\n+\nIJKL\n@b\nACGT\n+\n1234\n@c\nGTCA\n+\n5678\n"
+			}
+			if err != nil || got != want {
+				t.Fatalf("records changed: %v %s", err, se)
 			}
 		})
 	}

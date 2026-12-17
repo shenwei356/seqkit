@@ -186,9 +186,7 @@ Attention:
 
 		lists := make([][]int, 0, 1024)
 		var bufName, bufSeq, bufQual bytes.Buffer
-		var buffer *bytes.Buffer
 		var _r *fastx.Record
-		var text []byte
 		descs := make([]string, len(files))
 		var hasDesc bool
 		for id, m := range ids0 {
@@ -262,14 +260,12 @@ Attention:
 					}
 					outfh.Write(_mark_newline)
 
-					text, buffer = wrapByteSlice(bufSeq.Bytes(), lineWidth, buffer)
-					outfh.Write(text)
+					checkError(fastx.WriteWrapped(outfh, bufSeq.Bytes(), lineWidth))
 					outfh.Write(_mark_newline)
 
 					outfh.Write(_mark_plus_newline)
 
-					text, buffer = wrapByteSlice(bufQual.Bytes(), lineWidth, buffer)
-					outfh.Write(text)
+					checkError(fastx.WriteWrapped(outfh, bufQual.Bytes(), lineWidth))
 					outfh.Write(_mark_newline)
 				} else {
 					outfh.Write(_mark_fasta)
@@ -280,8 +276,7 @@ Attention:
 					}
 					outfh.Write(_mark_newline)
 
-					text, buffer = wrapByteSlice(bufSeq.Bytes(), lineWidth, buffer)
-					outfh.Write(text)
+					checkError(fastx.WriteWrapped(outfh, bufSeq.Bytes(), lineWidth))
 					outfh.Write(_mark_newline)
 				}
 			}

@@ -334,8 +334,6 @@ Filtering records to edit:
 		var printName, printSeq, printQual bool
 		var head []byte
 		var sequence *seq.Seq
-		var text []byte
-		var buffer *bytes.Buffer
 		var record *fastx.Record
 
 		// for filtering
@@ -554,16 +552,11 @@ Filtering records to edit:
 						}
 					}
 
-					text, buffer = wrapByteSlice(sequence.Seq, config.LineWidth, buffer)
 					if matched && color {
-						if sequence.Qual != nil {
-							text = seqCol.ColorWithQuals(text, sequence.Qual)
-						} else {
-							text = seqCol.Color(text)
-						}
+						checkError(seqCol.writeColored(outbw, sequence.Seq, sequence.Qual, false, config.LineWidth))
+					} else {
+						checkError(fastx.WriteWrapped(outbw, sequence.Seq, config.LineWidth))
 					}
-					outbw.Write(text)
-
 					outbw.Write(_mark_newline)
 				}
 
@@ -572,12 +565,11 @@ Filtering records to edit:
 						outbw.Write(_mark_plus_newline)
 					}
 
-					text, buffer = wrapByteSlice(sequence.Qual, config.LineWidth, buffer)
 					if matched && color {
-						text = seqCol.ColorQuals(text)
+						checkError(seqCol.writeColored(outbw, sequence.Qual, nil, true, config.LineWidth))
+					} else {
+						checkError(fastx.WriteWrapped(outbw, sequence.Qual, config.LineWidth))
 					}
-					outbw.Write(text)
-
 					outbw.Write(_mark_newline)
 				}
 			}
@@ -587,6 +579,40 @@ Filtering records to edit:
 		}
 
 	},
+}
+
+// writeColored wraps before inserting ANSI escapes. Limit the temporary
+// color expansion even for unwrapped output and keep quality positions aligned.
+func (p *SeqColorizer) writeColored(w *bufio.Writer, data, quals []byte, quality bool, width int) error {
+	const chunk = 4096
+	for column := 0; len(data) > 0; {
+		n := min(chunk, len(data))
+		if width > 0 {
+			if column == width {
+				if err := w.WriteByte('\n'); err != nil {
+					return err
+				}
+				column = 0
+			}
+			n = min(n, width-column)
+		}
+		var text []byte
+		switch {
+		case quality:
+			text = p.ColorQuals(data[:n])
+		case quals != nil:
+			text = p.ColorWithQuals(data[:n], quals[:n])
+			quals = quals[n:]
+		default:
+			text = p.Color(data[:n])
+		}
+		if _, err := w.Write(text); err != nil {
+			return err
+		}
+		data = data[n:]
+		column += n
+	}
+	return nil
 }
 
 var bufSize = 65536

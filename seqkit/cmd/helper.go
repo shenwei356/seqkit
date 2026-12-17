@@ -35,7 +35,6 @@ import (
 
 	"github.com/cznic/sortutil"
 	"github.com/shenwei356/bio/seq"
-	"github.com/shenwei356/bio/seqio/fai"
 	"github.com/shenwei356/bio/seqio/fastx"
 	"github.com/shenwei356/xopen"
 	"github.com/spf13/cobra"
@@ -44,6 +43,9 @@ import (
 func checkError(err error) {
 	if err != nil {
 		log.Error(err)
+		if cleanupErr := releaseTwoPassTemp(); cleanupErr != nil {
+			log.Error(cleanupErr)
+		}
 		os.Exit(-1)
 	}
 }
@@ -131,8 +133,8 @@ func getFileListFromArgsAndFile(cmd *cobra.Command, args []string, checkFileFrom
 		}
 	}
 	inputFiles := files
-	if cmd.Name() == "faidx" || cmd.Name() == "fqidx" {
-		// Both commands take one input file followed by query IDs, which may be "-".
+	if cmd.Name() == "faidx" {
+		// faidx takes one input file followed by query IDs, which may be "-".
 		inputFiles = files[:1]
 	}
 	checkError(validateStdinUsage(inputFiles, stdinUsed))
@@ -499,93 +501,6 @@ func copySeqs(file, newFile string) (n int, err error) {
 		record.FormatToWriter(outfh, lineWidth)
 	}
 	return n, nil
-}
-
-func getFaidx(file string, idRegexp string, quiet bool) *fai.Faidx {
-	var idx fai.Index
-	var err error
-	fileFai := file + ".seqkit.fai"
-	checkError(checkFASTAIndexFile(fileFai))
-	if fileNotExists(fileFai) {
-		if !quiet {
-			log.Infof("create FASTA index for %s", file)
-		}
-		idx, err = fai.CreateWithIDRegexp(file, fileFai, idRegexp)
-		checkError(err)
-	} else {
-		if !quiet {
-			log.Infof("read FASTA index from %s", fileFai)
-		}
-		idx, err = fai.Read(fileFai)
-		checkError(err)
-	}
-	if idRegexp == `^(.+)$` {
-		checkError(validateFASTAIndex(file, idx))
-	}
-	faidx, err := fai.NewWithIndex(file, idx)
-	checkError(err)
-	return faidx
-}
-
-func subseqByFaix(faidx *fai.Faidx, chrs string, r fai.Record, start, end int) []byte {
-	start, end, ok := nonemptySubLocation(r.Length, start, end)
-	if !ok {
-		return []byte("")
-	}
-	subseq, err := faidx.SubSeq(chrs, start, end)
-	checkError(err)
-	return subseq
-}
-
-func subseqByFaixNotCleaned(faidx *fai.Faidx, chrs string, r fai.Record, start, end int) []byte {
-	start, end, ok := seq.SubLocation(r.Length, start, end)
-	if !ok {
-		return []byte("")
-	}
-	subseq, err := faidx.SubSeqNotCleaned(chrs, start, end)
-	checkError(err)
-	return subseq
-}
-
-func getSeqIDAndLengthFromFaidxFile(file string) ([]string, []int, error) {
-	ids := []string{}
-	lengths := []int{}
-	type idAndLength struct {
-		id     string
-		length int
-	}
-	fn := func(line string) (interface{}, bool, error) {
-		line = strings.TrimRight(line, "\r\n")
-		if line == "" {
-			return nil, false, nil
-		}
-		items := strings.Split(line, "\t")
-		if len(items) != 5 {
-			return nil, false, nil
-		}
-
-		length, err := strconv.Atoi(items[1])
-		if err != nil {
-			return nil, false, fmt.Errorf("seq length should be integer: %s", items[1])
-		}
-		return idAndLength{id: items[0], length: length}, true, nil
-	}
-	for line, err := range readTextLines(file) {
-		if err != nil {
-			return ids, lengths, err
-		}
-		data, ok, err := fn(line)
-		if err != nil {
-			return ids, lengths, err
-		}
-		if ok {
-			info := data.(idAndLength)
-			ids = append(ids, info.id)
-			lengths = append(lengths, info.length)
-		}
-	}
-
-	return ids, lengths, nil
 }
 
 // reRegion requires exactly two coordinates so callers cannot ignore extra fields.

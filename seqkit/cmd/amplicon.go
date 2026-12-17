@@ -572,11 +572,9 @@ func formatAmpliconRecord(record *fastx.Record, width int) string {
 	output.WriteByte('@')
 	output.Write(record.Name)
 	output.WriteByte('\n')
-	text, buffer := wrapByteSlice(record.Seq.Seq, width, nil)
-	output.Write(text)
+	fastx.WriteWrapped(&output, record.Seq.Seq, width)
 	output.WriteString("\n+\n")
-	text, _ = wrapByteSlice(record.Seq.Qual, width, buffer)
-	output.Write(text)
+	fastx.WriteWrapped(&output, record.Seq.Qual, width)
 	output.WriteByte('\n')
 	return output.String()
 }

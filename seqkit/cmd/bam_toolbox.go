@@ -72,7 +72,7 @@ func (s Toolshed) String() string {
 
 func NewToolshed() Toolshed {
 	ts := map[string]BamTool{
-		"AlnContext": BamTool{Name: "AlnContext", Desc: "filter records by the sequence context at start and end", Use: BamToolAlnContext},
+		"AlnContext": BamTool{Name: "AlnContext", Desc: "filter alignments by context in plain or BGZF FASTA", Use: BamToolAlnContext},
 		"AccStats":   BamTool{Name: "AccStats", Desc: "calculates mean accuracy weighted by aligment lengths", Use: BamToolAccStats},
 		"Dump":       BamTool{Name: "Dump", Desc: "dump various record properties in TSV format", Use: BamToolDump},
 		"help":       BamTool{Name: "help", Desc: "list all tools with description", Use: ListTools},
@@ -259,14 +259,21 @@ func runBamToolbox(toolYaml string, inFile string, outFile string, quiet bool, s
 					checkError(err)
 				}
 			}
-			_, err = os.Stat(ref)
+			bgzf, gzip, err := fai.ProbeCompression(ref)
 			checkError(err)
-			index := ref + ".seqkit.fai"
-			checkError(checkFASTAIndexFile(index))
+			if gzip && !bgzf {
+				checkError(ordinaryGzipError(ref))
+			}
+			if !bgzf && !isPlainFile(ref) {
+				checkError(fmt.Errorf("BAM references require plain or BGZF FASTA"))
+			}
 			auxiliaryInputs = append(auxiliaryInputs, ref)
-			indexes = append(indexes, index)
-			if fileNotExists(index) {
-				newIndexes = append(newIndexes, index)
+			indexes = append(indexes, indexSidecars(ref)...)
+			for _, index := range fullIndexPaths(ref, bgzf) {
+				checkError(checkFASTAIndexFile(index))
+				if fileNotExists(ref+".seqkit.fai") || fileNotExists(index) {
+					newIndexes = append(newIndexes, index)
+				}
 			}
 		}
 	}
@@ -449,7 +456,7 @@ func NewRefWitdFaidx(file string, cache bool, quiet bool) *RefWithFaidx {
 			log.Infof("create FASTA index for %s", file)
 		}
 		// Shared indexes retain headers for other commands that need them.
-		idx, err = fai.CreateWithIDRegexp(file, fileFai, `^(.+)$`)
+		idx, err = fai.CreateWithFullHead(file, fileFai)
 		checkError(err)
 	} else {
 		idx, err = fai.Read(fileFai)

@@ -3,14 +3,13 @@ package cmd
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
-
-	"github.com/shenwei356/bio/seqio/fai"
 )
 
 // indexHeaderTabs matches FAI's normalization of consecutive header tabs.
@@ -41,14 +40,6 @@ func checkFASTAIndexFile(file string) error {
 		return fmt.Errorf("FASTA index must be a regular file: %s", file)
 	}
 	return nil
-}
-
-// removeFASTAIndex never recursively removes an index path or its contents.
-func removeFASTAIndex(file string) error {
-	if err := checkFASTAIndexFile(file); err != nil {
-		return err
-	}
-	return os.Remove(file)
 }
 
 // resolvedPath resolves parent and leaf links without cleaning .. before symlinks.
@@ -324,26 +315,40 @@ func tempSeqDir(file string) string {
 }
 
 // cleanupTempSeqs removes only this invocation's reserved file and derived index.
-func cleanupTempSeqs(file string) {
+func cleanupTempSeqs(file string) error {
+	var result error
 	for _, path := range []string{file, file + ".seqkit.fai"} {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			checkError(err)
+			result = errors.Join(result, err)
 		}
+	}
+	return result
+}
+
+// checkIndexOutput rejects invalid output paths before copying or indexing input.
+func checkIndexOutput(path string) {
+	if isStdin(path) {
+		return
+	}
+	info, err := os.Stat(path)
+	if err != nil && !os.IsNotExist(err) {
+		checkError(err)
+	}
+	if info != nil && info.IsDir() {
+		checkError(fmt.Errorf("output is a directory: %s", path))
 	}
 }
 
-// validateFASTAIndex checks full headers and offsets without scanning indexed bodies.
-// Duplicate headers omitted by FAI are detected in both new and reused indexes.
-func validateFASTAIndex(file string, index fai.Index) error {
-	fh, err := os.Open(file)
-	if err != nil {
-		return err
+// readNames verifies each physical header and records input order. Skip bodies
+// using logical offsets, including quality lines for six-column indexes.
+func (idx *indexedFastx) readNames(file string, fh *io.SectionReader) error {
+	marker, format, count := byte('>'), "FASTA", 0
+	if idx.IsFastq() {
+		marker, format, count = '@', "FASTQ", len(idx.FastqIndex)
+	} else {
+		count = len(idx.Index)
 	}
-	defer fh.Close()
-	info, err := fh.Stat()
-	if err != nil {
-		return err
-	}
+	idx.ids = make([]string, 0, count)
 	reader := bufio.NewReaderSize(fh, 64<<10)
 	var offset int64 // Logical position, excluding buffered read-ahead.
 	var records int  // Every indexed record must have exactly one physical header.
@@ -353,8 +358,8 @@ func validateFASTAIndex(file string, index fai.Index) error {
 			return err
 		}
 		if len(line) == 0 {
-			if records != len(index) {
-				return fmt.Errorf("FASTA index does not match %s; use --update-faidx", file)
+			if records != count {
+				return fmt.Errorf("%s index does not match %s; use --update-faidx", format, file)
 			}
 			return nil
 		}
@@ -368,32 +373,47 @@ func validateFASTAIndex(file string, index fai.Index) error {
 			continue
 		}
 		// The FASTA reader and index builder allow comments before the first record.
-		if records == 0 && line[0] == ';' {
+		if records == 0 && !idx.IsFastq() && line[0] == ';' {
 			continue
 		}
-		if line[0] != '>' {
-			return fmt.Errorf("FASTA index does not match %s; use --update-faidx", file)
+		if line[0] != marker {
+			return fmt.Errorf("%s index does not match %s; use --update-faidx", format, file)
 		}
-		name := fastaIndexName(string(line[1:]))
-		r, ok := index[name]
+		name := string(line[1:])
+		if !idx.IsFastq() {
+			name = fastaIndexName(name)
+		} else {
+			name = strings.ReplaceAll(name, "\t", " ")
+		}
+		r, ok := idx.Entry(name)
+		end := r.Start
+		if idx.IsFastq() {
+			end = r.QualStart
+		}
 		if !ok {
-			return fmt.Errorf("FASTA index does not match %s; use --update-faidx", file)
+			return fmt.Errorf("%s index does not match %s; use --update-faidx", format, file)
 		}
 		if r.Start != offset {
-			return fmt.Errorf("duplicated sequence or outdated FASTA index: %s; rename duplicated headers or use --update-faidx", name)
+			return fmt.Errorf("duplicated sequence or outdated %s index: %s; rename duplicated headers or use --update-faidx", format, name)
 		}
 		records++
-		end := r.Start
+		idx.ids = append(idx.ids, r.Name)
+		if r.Length < 0 || end < offset || end > fh.Size() {
+			return fmt.Errorf("invalid %s index for %s", format, name)
+		}
 		if r.Length > 0 {
 			if r.BasesPerLine <= 0 || r.BytesPerLine < r.BasesPerLine {
-				return fmt.Errorf("invalid FASTA index for %s", name)
+				return fmt.Errorf("invalid %s index for %s", format, name)
 			}
 			last := r.Length - 1
+			if int64(last/r.BasesPerLine) > (fh.Size()-end)/int64(r.BytesPerLine) {
+				return fmt.Errorf("invalid %s index for %s", format, name)
+			}
 			end += int64(last/r.BasesPerLine)*int64(r.BytesPerLine) + int64(last%r.BasesPerLine) + 1
 		}
 		skip := end - offset
-		if skip < 0 || end > info.Size() {
-			return fmt.Errorf("invalid FASTA index for %s", name)
+		if skip < 0 || end > fh.Size() {
+			return fmt.Errorf("invalid %s index for %s", format, name)
 		}
 		if skip <= int64(reader.Buffered()) {
 			_, err = reader.Discard(int(skip))

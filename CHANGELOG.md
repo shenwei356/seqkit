@@ -4,17 +4,19 @@
         - **Write `.gz`, `.bgz`, and `.bgzf` files as BGZF by default** for parallel decompression. Standard output stays uncompressed. [#443](https://github.com/shenwei356/seqkit/issues/443)
         - Protect inputs from accidental overwrites and reject conflicting uses of stdin. [#613](https://github.com/shenwei356/seqkit/issues/613)
         - Report corrupt compressed input. [#610](https://github.com/shenwei356/seqkit/issues/610)
+        - Reduce memory use when wrapping long FASTA and FASTQ records.
         - Skip leading FASTA comments. [bio#12](https://github.com/shenwei356/bio/pull/12)
-    - **new command: `seqkit fqidx`**:
-        - **Extract reads or regions with quality scores from plain or BGZF-compressed FASTQ.** IDs can contain colons. Regions use `faidx` coordinates.
-        - Prefer `.fqi`, reuse `.fai`, or create a compact `.fqi` if neither exists. Use `--fai` for compatibility with `samtools fqidx`.
     - `seqkit faidx`:
+        - **Index and query plain or BGZF-compressed FASTA and FASTQ**, including FASTQ quality scores.
+        - FASTA defaults to `.fai` (`--fai`), FASTQ to `.fai.bin` (`--compact`). Compact indexes return all records with the requested ID.
+        - Match FASTQ IDs literally even when a numeric suffix looks like a range too large to parse.
         - Return a nonzero status for missing IDs while keeping valid results. [#618](https://github.com/shenwei356/seqkit/issues/618)
+    - `seqkit sort/shuffle/split`:
+        - **Use `-2` with plain or BGZF FASTA and FASTQ** and stream long records from the index. Use `--bgzf-mode` to choose direct access, block caching or a temporary uncompressed copy.
     - `seqkit rmdup`:
-        - **Reduce memory use** for deduplication and duplicate ID reports (`-D`). [#625](https://github.com/shenwei356/seqkit/issues/625)
-        - **Add approximate deduplication with `-b/--use-bf`**. Tune Bloom filters with `--bf-num` and `--bf-size`. False positives can discard unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
+        - **Reduce memory use and add approximate deduplication** (`-b/--use-bf`). Bloom filter false positives can discard unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
     - `seqkit grep`:
-        - **Speed up searches for a single pattern of up to 64 characters with 1–4 mismatches**. By @DylanCosto. [#621](https://github.com/shenwei356/seqkit/pull/621)
+        - **Speed up single-pattern searches with 1–4 mismatches and up to 64 characters**. By @DylanCosto. [#621](https://github.com/shenwei356/seqkit/pull/621)
         - Fix parallel mismatch searches and honor `--delete-matched` in sequence searches.
     - `seqkit common/grep/locate/replace/rmdup/seq`:
         - Speed up comparisons on both strands, especially for short reads.
@@ -30,7 +32,7 @@
     - `seqkit convert`:
         - Improve quality encoding detection and validation. [#612](https://github.com/shenwei356/seqkit/issues/612)
     - `seqkit fish`:
-        - Select the highest-scoring primary BAM alignment per query ID and correct alignment statistics. [#618](https://github.com/shenwei356/seqkit/issues/618)
+        - Keep the best primary BAM alignment per query ID and fix alignment statistics. [#618](https://github.com/shenwei356/seqkit/issues/618)
     - `seqkit head/split2`:
         - Interpret K/M/G/T as powers of 1,000 for sequence lengths.
     - `seqkit locate`:
@@ -52,15 +54,17 @@
     - `seqkit sort`:
         - Reduce memory use and speed up natural sorting (`-N`).
         - Reject mixed FASTA/FASTQ input. [#603](https://github.com/shenwei356/seqkit/issues/603)
-        - Fix case-insensitive sorting and make two-pass results consistent with single-pass sorting. [#602](https://github.com/shenwei356/seqkit/issues/602), [#604](https://github.com/shenwei356/seqkit/issues/604), [#605](https://github.com/shenwei356/seqkit/issues/605), [#606](https://github.com/shenwei356/seqkit/issues/606)
+        - Fix case-insensitive sorting and inconsistent results with `-2`. [#602](https://github.com/shenwei356/seqkit/issues/602), [#604](https://github.com/shenwei356/seqkit/issues/604), [#605](https://github.com/shenwei356/seqkit/issues/605), [#606](https://github.com/shenwei356/seqkit/issues/606)
     - `seqkit split`:
         - Create balanced parts with `-p`. [#620](https://github.com/shenwei356/seqkit/issues/620)
     - `seqkit split2`:
         - Keep paired reads together at part boundaries. [#620](https://github.com/shenwei356/seqkit/issues/620)
     - `seqkit stats`:
         - Keep valid results on read errors and continue with `--skip-err`. [#599](https://github.com/shenwei356/seqkit/issues/599)
+    - `seqkit subseq/bam`:
+        - Read reference regions directly from BGZF FASTA.
     - `seqkit subseq`:
-        - Preserve full headers and custom IDs. **Rebuild older ID-only indexes with `-U`.**
+        - Preserve full headers and custom IDs for indexed BED/GTF queries. Rebuild older ID-only indexes with `-U`.
         - Improve BED/GTF region clipping and GTF attribute parsing. [#600](https://github.com/shenwei356/seqkit/issues/600)
     - `seqkit sum`:
         - Speed up circular sequence digests.

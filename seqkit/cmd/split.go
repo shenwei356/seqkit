@@ -45,7 +45,7 @@ var splitCmd = &cobra.Command{
 	GroupID: "set",
 
 	Use:   "split",
-	Short: "split sequences into files by id/seq region/size/parts (mainly for FASTA)",
+	Short: "split FASTA/Q by ID, region, size or number of parts",
 	Long: fmt.Sprintf(`split sequences into files by name ID, subsequence of given region,
 part size or number of parts.
 
@@ -63,12 +63,12 @@ If you want to cut a sequence into multiple segments.
      E.g., cutting into segments of 40 bp and keeping the last segment which can be shorter than 40 bp.
         seqkit sliding -g -s 40 -W 40 input.fasta -o out.fasta
 
+%s
+  Default: direct for -s and -p, cache for -i and -r.
+
 Attention:
-  1. For the two-pass mode (-2/--two-pass), The flag -U/--update-faidx is recommended to
-     ensure the .fai file matches the FASTA file.
-     Two-pass mode requires unique full headers and a matching full-header index;
-     use -U to rebuild an incompatible index. Output names and compression
-     follow the same rules in both modes.
+  1. Two-pass mode requires unique full headers. FASTQ sequences and qualities
+     must be nonempty and wrapped alike. Use -U after changing the input.
   2. For splitting by sequence IDs in Windows/MacOS, where the file systems might be case-insensitive,
      output files might be overwritten if they are only different in cases, like Abc and ABC.
      To avoid this, please switch one -I/--ignore-case.
@@ -83,7 +83,7 @@ The definition of region is 1-based and with some custom design.
 Examples:
 %s
 
-`, regionExample),
+`, twoPassHelp, regionExample),
 	Run: func(cmd *cobra.Command, args []string) {
 		if len(args) > 1 {
 			checkError(fmt.Errorf("no more than one file needed (%d)", len(args)))
@@ -112,6 +112,7 @@ Examples:
 		ignoreCase := getFlagBool(cmd, "ignore-case")
 		region := getFlagString(cmd, "by-region")
 		twoPass := getFlagBool(cmd, "two-pass")
+		mode := checkBGZFMode(cmd, twoPass, size > 0 || part > 0)
 		updateFaidx := getFlagBool(cmd, "update-faidx")
 		keepTemp := getFlagBool(cmd, "keep-temp")
 		if keepTemp && !twoPass {
@@ -187,7 +188,19 @@ Examples:
 		if infileList := getFlagString(cmd, "infile-list"); infileList != "" {
 			auxiliaryInputs = append(auxiliaryInputs, infileList)
 		}
+		if twoPass && !isstdin {
+			auxiliaryInputs = append(auxiliaryInputs, indexSidecars(file)...)
+		}
 		allInputs := append(append([]string(nil), files...), auxiliaryInputs...)
+		if twoPass && !dryRun {
+			if isWorkingDir(outdir) {
+				checkError(fmt.Errorf("output directory cannot be the working directory: %s", outdir))
+			}
+			if info, err := os.Stat(outdir); err == nil && !info.IsDir() || (err != nil && !os.IsNotExist(err)) {
+				checkError(fmt.Errorf("invalid output directory: %s", outdir))
+			}
+			checkOutputFiles(auxiliaryInputs, []string{outdir}, true)
+		}
 		if force && !dryRun {
 			checkOutputDir(allInputs, outdir)
 		}
@@ -215,8 +228,19 @@ Examples:
 				log.Infof("write %d sequences to file: %s", len(records), path)
 			}
 		}
+		// All partitioning modes share index selection and stdin suffix handling.
+		openIndexed := func() *indexedFastx {
+			idx := openTwoPass(cmd, &config, file, tempSeqDir(file), mode, updateFaidx, keepTemp)
+			if isstdin {
+				fileExt = suffixFA + extension
+				if idx.IsFastq() {
+					fileExt = suffixFQ + extension
+				}
+			}
+			return idx
+		}
 		// Index iteration keeps only one sequence in memory and opens no empty part.
-		writeIndexed := func(index *fai.Faidx, ids []string, size, parts int, prefix string) {
+		writeIndexed := func(index *indexedFastx, ids []string, size, parts int, prefix string) {
 			offset, partNo := 0, 1
 			for offset < len(ids) {
 				take := size
@@ -229,11 +253,7 @@ Examples:
 					w, err := openOutput(path)
 					checkError(err)
 					for _, id := range ids[offset : offset+take] {
-						sequence := subseqByFaix(index, id, index.Index[id], 1, -1)
-						w.WriteString(">" + id + "\n")
-						text, _ := wrapByteSlice(sequence, config.LineWidth, nil)
-						w.Write(text)
-						w.WriteString("\n")
+						index.write(w, id, config.LineWidth)
 					}
 					closeOutput(w)
 				}
@@ -244,8 +264,6 @@ Examples:
 				partNo++
 			}
 		}
-
-		var err error
 
 		if size > 0 {
 			if twoPass && !quiet {
@@ -316,72 +334,9 @@ Examples:
 				return
 			}
 
-			newFile := file
-
-			if isstdin || !isPlainFile(file) {
-				var nseqs int
-				newFile, nseqs, err = copySeqsToTemp(file, tempSeqDir(file))
-				checkError(err)
-				if !keepTemp {
-					defer cleanupTempSeqs(newFile)
-				}
-				if !quiet {
-					log.Infof("read and write sequences to temporary file: %s ...", newFile)
-				}
-
-				if !quiet {
-					log.Infof("%d sequences saved", nseqs)
-				}
-
-				var isFastq bool
-				var err error
-				_, isFastq, err = guessAlphabet(newFile)
-				checkError(err)
-				if renameFileExt && isstdin {
-					if isFastq {
-						fileExt = suffixFQ + extension
-					} else {
-						fileExt = suffixFA + extension
-					}
-					renameFileExt = false
-				}
-				if isFastq {
-					checkError(os.Remove(newFile))
-					checkError(fmt.Errorf("Sorry, two-pass mode does not support FASTQ format"))
-				}
-			}
-
-			fileFai := newFile + ".seqkit.fai"
-			checkError(checkFASTAIndexFile(fileFai))
-			checkOutputFiles([]string{newFile}, []string{fileFai}, !config.SkipFileCheck)
-			checkOutputFiles(auxiliaryInputs, []string{fileFai}, true)
-			registry.auxiliaryInputs = append(registry.auxiliaryInputs, fileFai)
-
-			if FileExists(fileFai) && updateFaidx {
-				checkError(removeFASTAIndex(fileFai))
-				if !quiet {
-					log.Infof("delete the old FASTA index file: %s", fileFai)
-				}
-			}
-
-			if !quiet {
-				log.Infof("create or read FASTA index ...")
-			}
-			faidx := getFaidx(newFile, `^(.+)$`, quiet)
-			defer func() {
-				checkError(faidx.Close())
-			}()
-
-			if len(faidx.Index) == 0 {
-				log.Warningf("  0 records loaded from %s, please check if it matches the fasta file, or switch on the flag -U/--update-faidx", fileFai)
-				return
-			} else if !quiet {
-				log.Infof("  %d records loaded from %s", len(faidx.Index), fileFai)
-			}
-
-			IDs, _, err := getSeqIDAndLengthFromFaidxFile(fileFai)
-			checkError(err)
-
+			faidx := openIndexed()
+			defer faidx.close()
+			IDs := faidx.ids
 			if prefixBySizeSet {
 				prefix = prefixBySize
 			} else {
@@ -452,72 +407,9 @@ Examples:
 				return
 			}
 
-			newFile := file
-
-			if isstdin || !isPlainFile(file) {
-				var nseqs int
-				newFile, nseqs, err = copySeqsToTemp(file, tempSeqDir(file))
-				checkError(err)
-				if !keepTemp {
-					defer cleanupTempSeqs(newFile)
-				}
-				if !quiet {
-					log.Infof("read and write sequences to temporary file: %s ...", newFile)
-				}
-
-				if !quiet {
-					log.Infof("%d sequences saved", nseqs)
-				}
-
-				var isFastq bool
-				var err error
-				_, isFastq, err = guessAlphabet(newFile)
-				checkError(err)
-				if renameFileExt && isstdin {
-					if isFastq {
-						fileExt = suffixFQ + extension
-					} else {
-						fileExt = suffixFA + extension
-					}
-					renameFileExt = false
-				}
-				if isFastq {
-					checkError(os.Remove(newFile))
-					checkError(fmt.Errorf("Sorry, two-pass mode does not support FASTQ format"))
-				}
-			}
-
-			fileFai := newFile + ".seqkit.fai"
-			checkError(checkFASTAIndexFile(fileFai))
-			checkOutputFiles([]string{newFile}, []string{fileFai}, !config.SkipFileCheck)
-			checkOutputFiles(auxiliaryInputs, []string{fileFai}, true)
-			registry.auxiliaryInputs = append(registry.auxiliaryInputs, fileFai)
-
-			if FileExists(fileFai) && updateFaidx {
-				checkError(removeFASTAIndex(fileFai))
-				if !quiet {
-					log.Infof("delete the old FASTA index file: %s", fileFai)
-				}
-			}
-
-			if !quiet {
-				log.Infof("create or read FASTA index ...")
-			}
-			faidx := getFaidx(newFile, `^(.+)$`, quiet)
-			defer func() {
-				checkError(faidx.Close())
-			}()
-
-			if len(faidx.Index) == 0 {
-				log.Warningf("  0 records loaded from %s, please check if it matches the fasta file, or switch on the flag -U/--update-faidx", fileFai)
-				return
-			} else if !quiet {
-				log.Infof("  %d records loaded from %s", len(faidx.Index), fileFai)
-			}
-
-			IDs, _, err := getSeqIDAndLengthFromFaidxFile(fileFai)
-			checkError(err)
-
+			faidx := openIndexed()
+			defer faidx.close()
+			IDs := faidx.ids
 			if prefixByPartSet {
 				prefix = prefixByPart
 			} else {
@@ -588,74 +480,9 @@ Examples:
 				return
 			}
 
-			var alphabet2 *seq.Alphabet
-
-			newFile := file
-
-			if isstdin || !isPlainFile(file) {
-				var nseqs int
-				newFile, nseqs, err = copySeqsToTemp(file, tempSeqDir(file))
-				checkError(err)
-				if !keepTemp {
-					defer cleanupTempSeqs(newFile)
-				}
-				if !quiet {
-					log.Infof("read and write sequences to temporary file: %s ...", newFile)
-				}
-
-				if !quiet {
-					log.Infof("%d sequences saved", nseqs)
-				}
-
-				var isFastq bool
-				var err error
-				alphabet2, isFastq, err = guessAlphabet(newFile)
-				checkError(err)
-				if renameFileExt && isstdin {
-					if isFastq {
-						fileExt = suffixFQ + extension
-					} else {
-						fileExt = suffixFA + extension
-					}
-					renameFileExt = false
-				}
-				if isFastq {
-					checkError(os.Remove(newFile))
-					checkError(fmt.Errorf("sorry, two-pass mode does not support FASTQ format"))
-				}
-			}
-
-			fileFai := newFile + ".seqkit.fai"
-			checkError(checkFASTAIndexFile(fileFai))
-			checkOutputFiles([]string{newFile}, []string{fileFai}, !config.SkipFileCheck)
-			checkOutputFiles(auxiliaryInputs, []string{fileFai}, true)
-			registry.auxiliaryInputs = append(registry.auxiliaryInputs, fileFai)
-
-			if FileExists(fileFai) && updateFaidx {
-				checkError(removeFASTAIndex(fileFai))
-				if !quiet {
-					log.Infof("delete the old FASTA index file: %s", fileFai)
-				}
-			}
-
-			if !quiet {
-				log.Infof("create or read FASTA index ...")
-			}
-			faidx := getFaidx(newFile, `^(.+)$`, quiet)
-			defer func() {
-				checkError(faidx.Close())
-			}()
-
-			if len(faidx.Index) == 0 {
-				log.Warningf("  0 records loaded from %s, please check if it matches the fasta file, or switch on the flag -U/--update-faidx", fileFai)
-				return
-			} else if !quiet {
-				log.Infof("  %d records loaded from %s", len(faidx.Index), fileFai)
-			}
-
-			IDs, _, err := getSeqIDAndLengthFromFaidxFile(fileFai)
-			checkError(err)
-
+			faidx := openIndexed()
+			defer faidx.close()
+			IDs := faidx.ids
 			idRe, err := regexp.Compile(idRegexp)
 			if err != nil {
 				checkError(fmt.Errorf("fail to compile regexp: %s", idRegexp))
@@ -676,7 +503,6 @@ Examples:
 			var wg sync.WaitGroup
 			tokens := make(chan int, config.Threads)
 
-			var record *fastx.Record
 			for id, _IDs := range idsMap {
 				wg.Add(1)
 				tokens <- 1
@@ -704,16 +530,7 @@ Examples:
 						outfh, err = openOutput(outfile)
 						checkError(err)
 						for _, chr := range _IDs {
-							r, ok := faidx.Index[chr]
-							if !ok {
-								checkError(fmt.Errorf(`sequence (%s) not found in file: %s`, chr, newFile))
-							}
-
-							sequence := subseqByFaix(faidx, chr, r, 1, -1)
-							record, err = fastx.NewRecord(alphabet2, []byte(chr), []byte(chr), []byte{}, sequence)
-							checkError(err)
-
-							record.FormatToWriter(outfh, config.LineWidth)
+							faidx.write(outfh, chr, config.LineWidth)
 						}
 					}
 
@@ -805,104 +622,18 @@ Examples:
 				return
 			}
 
-			var alphabet2 *seq.Alphabet
-
-			newFile := file
-
-			if isstdin || !isPlainFile(file) {
-				var nseqs int
-				newFile, nseqs, err = copySeqsToTemp(file, tempSeqDir(file))
-				checkError(err)
-				if !keepTemp {
-					defer cleanupTempSeqs(newFile)
-				}
-				if !quiet {
-					log.Infof("read and write sequences to temporary file: %s ...", newFile)
-				}
-
-				if !quiet {
-					log.Infof("%d sequences saved", nseqs)
-				}
-
-				var isFastq bool
-				var err error
-				alphabet2, isFastq, err = guessAlphabet(newFile)
-				if renameFileExt && isstdin {
-					if isFastq {
-						fileExt = suffixFQ + extension
-					} else {
-						fileExt = suffixFA + extension
-					}
-					renameFileExt = false
-				}
-				checkError(err)
-				if isFastq {
-					checkError(os.Remove(newFile))
-					checkError(fmt.Errorf("sorry, two-pass mode does not support FASTQ format"))
-				}
-			}
-			if !quiet {
-				log.Infof("read sequence IDs and sequence region from FASTA file ...")
-			}
+			faidx := openIndexed()
+			defer faidx.close()
 			region2name := make(map[string][]string)
-
-			fastxReader, err := fastx.NewReader(alphabet2, newFile, idRegexp)
-			checkError(err)
-			var name string
-			var subseq string
-			var s, e int
-			var ok bool
-			for {
-				record, err := fastxReader.Read()
-				if err != nil {
-					if err == io.EOF {
-						break
-					}
-					checkError(err)
-					break
-				}
-
-				s, e, ok = nonemptySubLocation(len(record.Seq.Seq), start, end)
+			for _, name := range faidx.ids {
+				length := faidx.length(name)
+				left, right, ok := nonemptySubLocation(length, start, end)
 				if !ok {
-					checkError(fmt.Errorf("region (%s) not match sequence (%s) with length of %d", region, record.Name, len(record.Seq.Seq)))
+					checkError(fmt.Errorf("region (%s) not match sequence (%s) with length of %d", region, name, length))
 				}
-				subseq = string(record.Seq.SubSeq(s, e).Seq)
-				name = fastaIndexName(string(record.Name))
-				if _, ok := region2name[subseq]; !ok {
-					region2name[subseq] = []string{}
-				}
-				region2name[subseq] = append(region2name[subseq], name)
+				key := string(faidx.span(name, left, right).Seq)
+				region2name[key] = append(region2name[key], name)
 			}
-			fastxReader.Close()
-
-			fileFai := newFile + ".seqkit.fai"
-			checkError(checkFASTAIndexFile(fileFai))
-			checkOutputFiles([]string{newFile}, []string{fileFai}, !config.SkipFileCheck)
-			checkOutputFiles(auxiliaryInputs, []string{fileFai}, true)
-			registry.auxiliaryInputs = append(registry.auxiliaryInputs, fileFai)
-
-			if FileExists(fileFai) && updateFaidx {
-				checkError(removeFASTAIndex(fileFai))
-				if !quiet {
-					log.Infof("delete the old FASTA index file: %s", fileFai)
-				}
-			}
-
-			if !quiet {
-				log.Infof("create or read FASTA index ...")
-			}
-			faidx := getFaidx(newFile, `^(.+)$`, quiet)
-			defer func() {
-				checkError(faidx.Close())
-			}()
-
-			if len(faidx.Index) == 0 {
-				log.Warningf("  0 records loaded from %s, please check if it matches the fasta file, or switch on the flag -U/--update-faidx", fileFai)
-				return
-			} else if !quiet {
-				log.Infof("  %d records loaded from %s", len(faidx.Index), fileFai)
-			}
-
 			var wg sync.WaitGroup
 			tokens := make(chan int, config.Threads)
 
@@ -911,7 +642,6 @@ Examples:
 				tokens <- 1
 				go func(subseq string, chrs []string) {
 					var prefix, outfile string
-					var record *fastx.Record
 					defer func() {
 						wg.Done()
 						<-tokens
@@ -933,16 +663,7 @@ Examples:
 						checkError(err)
 
 						for _, chr := range chrs {
-							r, ok := faidx.Index[chr]
-							if !ok {
-								checkError(fmt.Errorf(`sequence (%s) not found in file: %s`, chr, newFile))
-							}
-
-							sequence := subseqByFaix(faidx, chr, r, 1, -1)
-							record, err = fastx.NewRecord(alphabet2, []byte(chr), []byte(chr), []byte{}, sequence)
-							checkError(err)
-
-							record.FormatToWriter(outfh, config.LineWidth)
+							faidx.write(outfh, chr, config.LineWidth)
 						}
 					}
 					if !quiet {
@@ -971,10 +692,11 @@ func init() {
 	splitCmd.Flags().BoolP("ignore-case", "I", false, "ignore case when using -i/--by-id")
 	splitCmd.Flags().StringP("by-region", "r", "", "split squences according to subsequence of given region. "+
 		`e.g 1:12 for first 12 bases, -12:-1 for last 12 bases. type "seqkit split -h" for more examples`)
-	splitCmd.Flags().BoolP("two-pass", "2", false, "two-pass mode read files twice to lower memory usage. (only for FASTA format)")
-	splitCmd.Flags().BoolP("update-faidx", "U", false, "update the fasta index file if it exists. Use this if you are not sure whether the fasta file changed")
+	splitCmd.Flags().String("bgzf-mode", "", bgzfModeUsage)
+	splitCmd.Flags().BoolP("two-pass", "2", false, "use a full-header FASTA or FASTQ index to reduce memory use")
+	splitCmd.Flags().BoolP("update-faidx", "U", false, "rebuild the index after editing or recompressing the input")
 	splitCmd.Flags().BoolP("dry-run", "d", false, "dry run, just print message and no files will be created.")
-	splitCmd.Flags().BoolP("keep-temp", "k", false, "keep temporary FASTA and .fai file when using 2-pass mode")
+	splitCmd.Flags().BoolP("keep-temp", "k", false, "keep temporary sequence and index files with -2")
 	splitCmd.Flags().StringP("out-dir", "O", "", "output directory (default value is $infile.split)")
 	splitCmd.Flags().BoolP("force", "f", false, "overwrite matching output files without the nonempty-directory warning")
 

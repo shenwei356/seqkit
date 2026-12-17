@@ -21,12 +21,10 @@
 package cmd
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"math/rand"
 	"os"
-	"path/filepath"
 	"runtime"
 	"time"
 
@@ -44,20 +42,14 @@ var shuffleCmd = &cobra.Command{
 	Short: "shuffle sequences",
 	Long: `shuffle sequences.
 
-By default, all records will be read into memory.
-For FASTA format, you can use flag -2 (--two-pass) to reduce memory usage.
-While FASTQ is not supported. 
-  1. Seqkit reads the sequence IDs. If the file is not a plain FASTA file,
-     seqkit will write the sequences to temporary files, and create the FASTA index.
-  2. Secondly, seqkit shuffles sequence IDs and extracts sequences by FASTA index.
+` + twoPassHelp + `
+  Default: cache.
 
 Attention:
-  1. For the two-pass mode (-2/--two-pass), The flag -U/--update-faidx is recommended to
-     ensure the .fai file matches the FASTA file.
-     Two-pass mode requires unique complete FASTA headers (ID and description).
-     Single-pass mode retains records with duplicate headers.
+  1. Two-pass mode requires unique full headers. FASTQ sequences and qualities
+     must be nonempty and wrapped alike. Use -U after changing the input.
   2. By default, the output is deterministic; that is, given the same input and random seed,
-     seqkit shuf will always generate identical results across different runs.
+     seqkit shuffle will always generate identical results across different runs.
      For 'true randomness', please add '-r/--non-deterministic', which uses a time-based seed.
 
 `,
@@ -90,8 +82,12 @@ Attention:
 		}
 
 		twoPass := getFlagBool(cmd, "two-pass")
+		mode := checkBGZFMode(cmd, twoPass, false)
 		updateFaidx := getFlagBool(cmd, "update-faidx")
-		tmpDir := filepath.Clean(getFlagString(cmd, "tmp-dir"))
+		tmpDir := getFlagString(cmd, "tmp-dir")
+		if tmpDir == "" {
+			tmpDir = os.TempDir()
+		}
 		keepTemp := getFlagBool(cmd, "keep-temp")
 		if keepTemp && !twoPass {
 			checkError(fmt.Errorf("flag -k (--keep-temp) must be used with flag -2 (--two-pass)"))
@@ -166,65 +162,9 @@ Attention:
 
 		file := files[0]
 
-		newFile := file
-		if isStdin(file) || !isPlainFile(file) {
-			var nseqs int
-			newFile, nseqs, err = copySeqsToTemp(file, tmpDir)
-			checkError(err)
-			if !keepTemp {
-				defer cleanupTempSeqs(newFile)
-			}
-			if !quiet {
-				log.Infof("read and write sequences to temporary file: %s ...", newFile)
-			}
-
-			if !quiet {
-				log.Infof("%d sequences saved", nseqs)
-			}
-
-			var isFastq bool
-			var err error
-			_, isFastq, err = guessAlphabet(newFile)
-			checkError(err)
-			if isFastq {
-				checkError(os.Remove(newFile))
-				checkError(fmt.Errorf("Sorry, two-pass mode does not support FASTQ format"))
-			}
-		}
-
-		fileFai := newFile + ".seqkit.fai"
-		checkError(checkFASTAIndexFile(fileFai))
-		checkOutputFiles([]string{newFile}, []string{fileFai}, !config.SkipFileCheck)
-		if infileList := getFlagString(cmd, "infile-list"); infileList != "" {
-			checkOutputFiles([]string{infileList}, []string{fileFai}, true)
-		}
-		checkOutputFiles([]string{fileFai}, []string{outFile}, true)
-
-		if FileExists(fileFai) && updateFaidx {
-			checkError(removeFASTAIndex(fileFai))
-			if !quiet {
-				log.Infof("delete the old FASTA index file: %s", fileFai)
-			}
-		}
-
-		if !quiet {
-			log.Infof("create or read FASTA index ...")
-		}
-		faidx := getFaidx(newFile, `^(.+)$`, quiet)
-		defer func() {
-			checkError(faidx.Close())
-		}()
-
-		if len(faidx.Index) == 0 {
-			log.Warningf("  0 records loaded from %s, please check if it matches the fasta file, or switch on the flag -U/--update-faidx", fileFai)
-			// Continue to create or truncate output, including compression headers.
-		} else if !quiet {
-			log.Infof("  %d records loaded from %s", len(faidx.Index), fileFai)
-		}
-
-		ids, _, err := getSeqIDAndLengthFromFaidxFile(newFile + ".seqkit.fai")
-		checkError(err)
-
+		idx := openTwoPass(cmd, &config, file, tmpDir, mode, updateFaidx, keepTemp)
+		defer idx.close()
+		ids := idx.ids
 		if !quiet {
 			log.Infof("shuffle ...")
 		}
@@ -239,24 +179,9 @@ Attention:
 		checkError(err)
 		defer closeOutput(outfh)
 
-		for _, chr := range ids {
-			r, ok := faidx.Index[chr]
-			if !ok {
-				checkError(fmt.Errorf(`sequence (%s) not found in file: %s`, chr, newFile))
-				continue
-			}
-
-			sequence := subseqByFaixNotCleaned(faidx, chr, r, 1, -1)
-			if bytes.IndexByte(sequence, '\r') >= 0 {
-				sequence = bytes.ReplaceAll(sequence, []byte("\r"), nil)
-			}
-			outfh.Write(fmt.Appendf(nil, ">%s\n", chr))
-			outfh.Write(sequence)
-			if len(sequence) == 0 || sequence[len(sequence)-1] != '\n' {
-				outfh.WriteString("\n")
-			}
+		for _, name := range ids {
+			idx.write(outfh, name, config.LineWidth)
 		}
-
 	},
 }
 
@@ -264,8 +189,9 @@ func init() {
 	RootCmd.AddCommand(shuffleCmd)
 	shuffleCmd.Flags().Int64P("rand-seed", "s", 23, "rand seed for shuffle")
 	shuffleCmd.Flags().BoolP("non-deterministic", "r", false, "use a time-based seed to generate non-deterministic (truly random) results")
-	shuffleCmd.Flags().BoolP("two-pass", "2", false, "two-pass mode read files twice to lower memory usage. (only for FASTA format)")
-	shuffleCmd.Flags().StringP("tmp-dir", "", "./", "tmp directory for saving temporary FASTA and .fai file when using 2-pass mode")
-	shuffleCmd.Flags().BoolP("keep-temp", "k", false, "keep temporary FASTA and .fai file when using 2-pass mode")
-	shuffleCmd.Flags().BoolP("update-faidx", "U", false, "update the fasta index file if it exists. Use this if you are not sure whether the fasta file changed")
+	shuffleCmd.Flags().String("bgzf-mode", "cache", bgzfModeUsage)
+	shuffleCmd.Flags().BoolP("two-pass", "2", false, "use a full-header FASTA or FASTQ index to reduce memory use")
+	shuffleCmd.Flags().StringP("tmp-dir", "", "", "directory for temporary files with -2 (default: system temp directory)")
+	shuffleCmd.Flags().BoolP("keep-temp", "k", false, "keep temporary sequence and index files with -2")
+	shuffleCmd.Flags().BoolP("update-faidx", "U", false, "rebuild the index after editing or recompressing the input")
 }

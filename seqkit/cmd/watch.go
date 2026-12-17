@@ -21,7 +21,6 @@
 package cmd
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"math"
@@ -192,8 +191,6 @@ Attention:
 		var printQual bool
 		var head []byte
 		var sequence *seq.Seq
-		var text []byte
-		var buffer *bytes.Buffer
 		var record *fastx.Record
 		var count int
 
@@ -273,16 +270,14 @@ Attention:
 
 				sequence = record.Seq
 
-				text, buffer = wrapByteSlice(sequence.Seq, config.LineWidth, buffer)
-				outfh.Write(text)
+				checkError(fastx.WriteWrapped(outfh, sequence.Seq, config.LineWidth))
 
 				outfh.Write(_mark_newline)
 
 				if printQual {
 					outfh.Write(_mark_plus_newline)
 
-					text, buffer = wrapByteSlice(sequence.Qual, config.LineWidth, buffer)
-					outfh.Write(text)
+					checkError(fastx.WriteWrapped(outfh, sequence.Qual, config.LineWidth))
 					outfh.Write(_mark_newline)
 				}
 			} // record

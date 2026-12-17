@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/shenwei356/bio/seqio/fai"
 )
 
 // TestAuxiliaryStdinPreflight rejects competing stdin consumers before reading
@@ -141,8 +143,8 @@ func TestInvalidIDRegexpPreflight(t *testing.T) {
 
 // TestAuxiliaryReaderErrors preserves errors delivered after reader construction.
 func TestAuxiliaryReaderErrors(t *testing.T) {
-	badIndex := auditInput(t, t.TempDir(), "bad.fai", "r\tinvalid\t3\t4\t5\n")
-	if _, _, err := getSeqIDAndLengthFromFaidxFile(badIndex); err == nil {
+	badIndex := auditInput(t, t.TempDir(), "bad.seqkit.fai", "r\tinvalid\t3\t4\t5\n")
+	if _, err := openFullIndex(strings.TrimSuffix(badIndex, ".seqkit.fai"), fai.FASTA, false, 0); err == nil {
 		t.Error("invalid index length was accepted")
 	}
 	var compressed bytes.Buffer

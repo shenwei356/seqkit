@@ -105,6 +105,10 @@ func (r *splitOutputRegistry) open(path string) (*xopen.Writer, error) {
 			}
 			if !skipCheck && info != nil {
 				inInfo, err := os.Stat(input)
+				// A reserved index path may not exist for this input format.
+				if group == 1 && os.IsNotExist(err) {
+					continue
+				}
 				if err != nil {
 					return nil, err
 				}

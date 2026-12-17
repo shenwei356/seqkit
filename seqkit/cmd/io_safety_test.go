@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -466,4 +467,20 @@ func TestTwoPassIndexProtectsSource(t *testing.T) {
 			}
 		})
 	}
+}
+
+// validateFASTAIndex checks full headers and offsets without scanning indexed bodies.
+// Duplicate headers omitted by FAI are detected in both new and reused indexes.
+func validateFASTAIndex(file string, index fai.Index) error {
+	fh, err := os.Open(file)
+	if err != nil {
+		return err
+	}
+	defer fh.Close()
+	info, err := fh.Stat()
+	if err != nil {
+		return err
+	}
+	idx := &indexedFastx{Faidx: &fai.Faidx{Index: index}}
+	return idx.readNames(file, io.NewSectionReader(fh, 0, info.Size()))
 }

@@ -24,7 +24,6 @@ import (
 	"bytes"
 	"fmt"
 	"io"
-	"os"
 	"regexp"
 	"runtime"
 	"sort"
@@ -45,21 +44,12 @@ var sortCmd = &cobra.Command{
 	Short: "sort sequences by id/name/sequence/length",
 	Long: `sort sequences by id/name/sequence/length.
 
-By default, all records will be readed into memory.
-For FASTA format, use flag -2 (--two-pass) to reduce memory usage. FASTQ not
-supported.
-
-Firstly, seqkit reads the sequence head and length information.
-If the file is not plain FASTA file,
-seqkit will write the sequences to temporary files, and create FASTA index.
-
-Secondly, seqkit sorts sequence by head and length information
-and extracts sequences by FASTA index.
+` + twoPassHelp + `
+  Default: cache.
 
 Attention:
-  1. For the two-pass mode (-2/--two-pass), The flag -U/--update-faidx is recommended to
-     ensure the .fai file matches the FASTA file.
-     Two-pass mode requires unique complete FASTA headers (ID and description).
+  1. Two-pass mode requires unique full headers. FASTQ sequences and qualities
+     must be nonempty and wrapped alike. Use -U after changing the input.
   2. When sorting by sequence (-s), -L applies in both modes. Records with equal
      sequence prefixes retain their input order.
   3. Natural order (-N) compares numbers of any length. Numerically equal ID/name
@@ -90,6 +80,7 @@ Attention:
 		reverse := getFlagBool(cmd, "reverse")
 		ignoreCase := getFlagBool(cmd, "ignore-case")
 		twoPass := getFlagBool(cmd, "two-pass")
+		mode := checkBGZFMode(cmd, twoPass, false)
 		updateFaidx := getFlagBool(cmd, "update-faidx")
 		seqPrefixLength := getFlagNonNegativeInt(cmd, "seq-prefix-length")
 		keepTemp := getFlagBool(cmd, "keep-temp")
@@ -262,153 +253,42 @@ Attention:
 		}
 
 		// Indexed output needs full headers to retrieve records by their sort keys.
-		id2name := make(map[string][]byte)
+		id2name := make(map[string]string)
 		file := files[0]
-
-		var alphabet2 *seq.Alphabet
-
-		newFile := file
-		if isStdin(file) || !isPlainFile(file) {
-			var nseqs int
-			newFile, nseqs, err = copySeqsToTemp(file, tempSeqDir(file))
-			checkError(err)
-			if !keepTemp {
-				defer cleanupTempSeqs(newFile)
+		idx := openTwoPass(cmd, &config, file, tempSeqDir(file), mode, updateFaidx, keepTemp)
+		defer idx.close()
+		idRe, err := regexp.Compile(idRegexp)
+		checkError(err)
+		for _, head := range idx.ids {
+			name := head
+			if !byName {
+				name = string(fastx.ParseHeadID(idRe, []byte(head)))
 			}
-			if !quiet {
-				log.Infof("read and write sequences to temporary file: %s ...", newFile)
+			if _, ok := id2name[name]; ok {
+				checkError(fmt.Errorf(`duplicated sequences found: %s. use "seqkit rename" to rename duplicated IDs`, name))
 			}
-
-			if !quiet {
-				log.Infof("%d sequences saved", nseqs)
-			}
-
-			var isFastq bool
-			var err error
-			alphabet2, isFastq, err = guessAlphabet(newFile)
-			checkError(err)
-			if isFastq {
-				checkError(os.Remove(newFile))
-				checkError(fmt.Errorf("Sorry, two-pass mode does not support FASTQ format"))
-			}
-		}
-
-		fileFai := newFile + ".seqkit.fai"
-		checkError(checkFASTAIndexFile(fileFai))
-		checkOutputFiles([]string{newFile}, []string{fileFai}, !config.SkipFileCheck)
-		if infileList := getFlagString(cmd, "infile-list"); infileList != "" {
-			checkOutputFiles([]string{infileList}, []string{fileFai}, true)
-		}
-		checkOutputFiles([]string{fileFai}, []string{outFile}, true)
-
-		if FileExists(fileFai) && updateFaidx {
-			checkError(removeFASTAIndex(fileFai))
-			if !quiet {
-				log.Infof("delete the old FASTA index file: %s", fileFai)
-			}
-		}
-
-		if !quiet {
-			log.Infof("create or read FASTA index ...")
-		}
-
-		faidx := getFaidx(newFile, `^(.+)$`, quiet)
-		defer func() {
-			checkError(faidx.Close())
-		}()
-
-		if len(faidx.Index) == 0 {
-			log.Warningf("  0 records loaded from %s, please check if it matches the fasta file, or switch on the flag -U/--update-faidx", fileFai)
-			// Continue to create or truncate output, including compression headers.
-		} else if !quiet {
-			log.Infof("  %d records loaded from %s", len(faidx.Index), fileFai)
-		}
-
-		if !bySeq { // if not by seq, just read faidx
-			if !quiet {
-				log.Infof("read sequence IDs and lengths from FASTA index ...")
-			}
-
-			idRe, err := regexp.Compile(idRegexp)
-			if err != nil {
-				checkError(fmt.Errorf("fail to compile regexp: %s", idRegexp))
-			}
-
-			ids, lengths, err := getSeqIDAndLengthFromFaidxFile(newFile + ".seqkit.fai")
-			checkError(err)
-
-			var name string
-			for i, head := range ids {
-				if byName {
-					name = head
-				} else if byID || bySeq || byLength {
-					name = string(fastx.ParseHeadID(idRe, []byte(head)))
+			id2name[name] = head
+			switch {
+			case byLength:
+				name2length = append(name2length, stringutil.StringCount{Key: name, Count: idx.length(head)})
+			case bySeq:
+				end := seqPrefixLength
+				if end == 0 {
+					end = -1
 				}
-
-				if _, ok := id2name[name]; ok {
-					checkError(fmt.Errorf(`duplicated sequences found: %s. use "seqkit rename" to rename duplicated IDs`, name))
+				prefix := idx.span(head, 1, end).Seq
+				if ignoreCase {
+					prefix = bytes.ToLower(prefix)
 				}
-				id2name[name] = []byte(head)
-
-				// Keep only the keys consumed by the selected sorting mode.
-				if byLength {
-					name2length = append(name2length,
-						stringutil.StringCount{Key: name, Count: lengths[i]})
-					continue
-				}
+				name2sequence = append(name2sequence, sequenceSortKey{Key: name, Value: prefix})
+			default:
 				comparison := name
 				if ignoreCase {
 					comparison = strings.ToLower(name)
 				}
-
-				name2sequence = append(name2sequence,
-					sequenceSortKey{Key: name, Name: comparison})
+				name2sequence = append(name2sequence, sequenceSortKey{Key: name, Name: comparison})
 			}
-		} else { // have to read the sequences
-			if !quiet {
-				log.Infof("read sequence IDs and sequence prefix from FASTA file ...")
-			}
-			fastxReader, err := fastx.NewReader(alphabet2, newFile, idRegexp)
-			checkError(err)
-			var name string
-			var prefix []byte
-			for {
-				record, err := fastxReader.Read()
-				if err != nil {
-					if err == io.EOF {
-						break
-					}
-					checkError(err)
-					break
-				}
-
-				if byName {
-					name = string(record.Name)
-				} else if byID || bySeq || byLength {
-					name = string(record.ID)
-				}
-
-				if _, ok := id2name[name]; ok {
-					checkError(fmt.Errorf(`duplicated sequences found: %s. use "seqkit rename" to rename duplicated IDs`, name))
-				}
-				id2name[name] = []byte(fastaIndexName(string(record.Name)))
-
-				if seqPrefixLength == 0 || len(record.Seq.Seq) <= seqPrefixLength {
-					prefix = record.Seq.Seq
-				} else {
-					prefix = record.Seq.Seq[0:seqPrefixLength]
-				}
-				if ignoreCase {
-					prefix = bytes.ToLower(prefix)
-				} else {
-					prefix = bytes.Clone(prefix)
-				}
-				name2sequence = append(name2sequence,
-					sequenceSortKey{Key: name, Value: prefix})
-			}
-			fastxReader.Close()
 		}
-
 		if !quiet {
 			log.Infof("%d sequences loaded", len(id2name))
 			log.Infof("sorting ...")
@@ -433,42 +313,15 @@ Attention:
 		checkError(err)
 		defer closeOutput(outfh)
 
-		// var record *fastx.Record
-		var chr string
-		if byName || byID || bySeq {
-			for _, kv := range name2sequence {
-				chr = string(id2name[kv.Key])
-				r, ok := faidx.Index[chr]
-				if !ok {
-					checkError(fmt.Errorf(`sequence (%s) not found in file: %s`, chr, newFile))
-					continue
-				}
-
-				sequence := subseqByFaixNotCleaned(faidx, chr, r, 1, -1)
-				outfh.Write(fmt.Appendf(nil, ">%s\n", chr))
-				outfh.Write(sequence)
-				if len(sequence) == 0 || sequence[len(sequence)-1] != '\n' {
-					outfh.WriteString("\n")
-				}
-			}
-		} else if byLength {
+		if byLength {
 			for _, kv := range name2length {
-				chr = string(id2name[kv.Key])
-				r, ok := faidx.Index[chr]
-				if !ok {
-					checkError(fmt.Errorf(`sequence (%s) not found in file: %s`, chr, newFile))
-					continue
-				}
-
-				sequence := subseqByFaixNotCleaned(faidx, chr, r, 1, -1)
-				outfh.Write(fmt.Appendf(nil, ">%s\n", chr))
-				outfh.Write(sequence)
-				if len(sequence) == 0 || sequence[len(sequence)-1] != '\n' {
-					outfh.WriteString("\n")
-				}
+				idx.write(outfh, id2name[kv.Key], config.LineWidth)
+			}
+		} else {
+			for _, kv := range name2sequence {
+				idx.write(outfh, id2name[kv.Key], config.LineWidth)
 			}
 		}
-
 	},
 }
 
@@ -549,8 +402,9 @@ func init() {
 	sortCmd.Flags().BoolP("reverse", "r", false, "reverse the result")
 	sortCmd.Flags().BoolP("ignore-case", "i", false, "ignore case")
 
-	sortCmd.Flags().BoolP("two-pass", "2", false, "two-pass mode read files twice to lower memory usage. (only for FASTA format)")
-	sortCmd.Flags().BoolP("update-faidx", "U", false, "update the fasta index file if it exists. Use this if you are not sure whether the fasta file changed")
-	sortCmd.Flags().BoolP("keep-temp", "k", false, "keep temporary FASTA and .fai file when using 2-pass mode")
+	sortCmd.Flags().String("bgzf-mode", "cache", bgzfModeUsage)
+	sortCmd.Flags().BoolP("two-pass", "2", false, "use a full-header FASTA or FASTQ index to reduce memory use")
+	sortCmd.Flags().BoolP("update-faidx", "U", false, "rebuild the index after editing or recompressing the input")
+	sortCmd.Flags().BoolP("keep-temp", "k", false, "keep temporary sequence and index files with -2")
 	sortCmd.Flags().IntP("seq-prefix-length", "L", 10000, "sequence prefix length for sorting in both modes (0 for whole sequence)")
 }

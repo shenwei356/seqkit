@@ -419,3 +419,45 @@ func TestSubseqIndexedExplicitAlphabet(t *testing.T) {
 		})
 	}
 }
+
+// TestSubseqBGZF checks sparse regions across blocks and negative-strand flanks.
+func TestSubseqBGZF(t *testing.T) {
+	dir := t.TempDir()
+	input := ">chr1\n" + strings.Repeat("ACGA", 50000) + "\n>chr2\nAACC\n"
+	file := auditInput(t, dir, "in.fa.gz", string(compressedInput(t, ".bgz", input)))
+	bed := auditInput(t, dir, "regions.bed", "chr1\t65270\t65550\tx\t0\t-\n")
+	gtf := auditInput(t, dir, "regions.gtf", "chr1\ttest\tCDS\t65271\t65550\t.\t-\t.\tgene_id \"x\";\n")
+	for _, flags := range [][]string{{"-r", "65271:65550", "--chr", "chr1"}, {"--bed", bed, "-u", "5"}, {"--gtf", gtf, "-d", "7"}} {
+		args := append([]string{"subseq"}, flags...)
+		want, _, err := runCLI(t, input, append(args, "-")...)
+		if err != nil || len(want) < 280 {
+			t.Fatalf("stream: %v", err)
+		}
+		got, se, err := runCLI(t, "", append(args, file)...)
+		if err != nil || got != want {
+			t.Fatalf("%s: %v %s", flags[0], err, se)
+		}
+	}
+	for _, ext := range []string{".seqkit.fai", ".gzi"} {
+		if _, err := os.Stat(file + ext); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := runCLI(t, "", "subseq", "--bed", bed, "-U", "-o", file+".gzi", file); err == nil {
+		t.Fatal("accepted GZI output")
+	}
+}
+
+// TestSubseqProtectsOtherIndexes covers sidecars not used by subseq itself.
+func TestSubseqProtectsOtherIndexes(t *testing.T) {
+	dir := t.TempDir()
+	file := auditInput(t, dir, "in.fa", ">r\nACGT\n")
+	for _, suffix := range []string{".fai", ".fai.bin", ".fqi", ".gzi"} {
+		index := auditInput(t, dir, "in.fa"+suffix, "keep")
+		_, stderr, err := runCLI(t, "", "subseq", "-r", "1:2", file, "-o", index)
+		got, readErr := os.ReadFile(index)
+		if err == nil || readErr != nil || string(got) != "keep" || !strings.Contains(stderr, "cannot be the same") {
+			t.Errorf("%s: %v %v %s", suffix, err, readErr, stderr)
+		}
+	}
+}

@@ -37,7 +37,8 @@ and
     - Ultrafast (see [technical-details](http://bioinf.shenwei.me/seqkit/usage/#technical-details-and-guides-for-use) and [benchmark](http://bioinf.shenwei.me/seqkit/benchmark))
     - Seamlessly parsing both FASTA and FASTQ formats
     - Write BGZF (blocked gzip) by default for `.gz`, `.bgz`, and `.bgzf` files. Standard output stays uncompressed for pipes.
-    - Read compressed files and stdin in gzip, BGZF, xz, zstd, bzip2, and LZ4 formats.
+        - Read compressed files and stdin in gzip, BGZF, xz, zstd, bzip2, and LZ4 formats.
+        - Extract regions directly from BGZF FASTA with `subseq` and BAM `AlnContext`. Use `sort`, `shuffle` and `split -2` with plain or compressed FASTA/Q.
     - Reproducible results (configurable rand seed in `sample` and `shuffle`)
     - Supporting custom sequence ID via regular expression
     - Supporting [Bash/Zsh autocompletion](http://bioinf.shenwei.me/seqkit/download/#shell-completion)
@@ -71,8 +72,7 @@ Go to [Download Page](http://bioinf.shenwei.me/seqkit/download), where you can f
 |                 |[stats](https://bioinf.shenwei.me/seqkit/usage/#stats)              |Simple statistics: #seqs, min/max_len, N50, Q20%, Q30%…                                      |FASTA/Q        |                  |✓            |
 |                 |[subseq](https://bioinf.shenwei.me/seqkit/usage/#subseq)            |Get subsequences by region/gtf/bed, including flanking sequences                             |FASTA/Q        |+ or/and -        |             |
 |                 |[sliding](https://bioinf.shenwei.me/seqkit/usage/#sliding)          |Extract subsequences in sliding windows                                                      |FASTA/Q        |+ only            |             |
-|                 |[faidx](https://bioinf.shenwei.me/seqkit/usage/#faidx)              |Create the FASTA index file and extract subsequences (with more features than samtools faidx)|FASTA          |+ or/and -        |             |
-|                 |[fqidx](https://bioinf.shenwei.me/seqkit/usage/#fqidx)              |Index FASTQ files and extract reads or regions with quality scores                           |FASTQ          |+ or/and -        |             |
+|                 |[faidx](https://bioinf.shenwei.me/seqkit/usage/#faidx)              |Index plain or BGZF-compressed FASTA/Q and extract regions with matching FASTQ qualities    |FASTA/Q        |+ or/and -        |             |
 |                 |[translate](https://bioinf.shenwei.me/seqkit/usage/#translate)      |translate DNA/RNA to protein sequence                                                        |FASTA/Q        |+ or/and -        |             |
 |                 |[watch ](https://bioinf.shenwei.me/seqkit/usage/#watch )            |Monitoring and online histograms of sequence features                                        |FASTA/Q        |                  |             |
 |                 |[scat ](https://bioinf.shenwei.me/seqkit/usage/#scat )              |Real time concatenation and streaming of fastx files                                         |FASTA/Q        |                  |✓            |
@@ -90,7 +90,7 @@ Go to [Download Page](http://bioinf.shenwei.me/seqkit/download), where you can f
 |                 |[rmdup](https://bioinf.shenwei.me/seqkit/usage/#rmdup)              |Remove duplicated sequences by ID/name/sequence                                              |FASTA/Q        |+ and -           |             |
 |                 |[common](https://bioinf.shenwei.me/seqkit/usage/#common)            |Find common sequences of multiple files by id/name/sequence                                  |FASTA/Q        |+ and -           |             |
 |                 |[duplicate](https://bioinf.shenwei.me/seqkit/usage/#duplicate)      |Duplicate sequences N times                                                                  |FASTA/Q        |                  |             |
-|                 |[split](https://bioinf.shenwei.me/seqkit/usage/#split)              |Split sequences into files by id/seq region/size/parts (mainly for FASTA)                    |FASTA preferred|                  |             |
+|                 |[split](https://bioinf.shenwei.me/seqkit/usage/#split)              |Split FASTA/Q by ID, region, size or number of parts                                        |FASTA preferred|                  |             |
 |                 |[split2](https://bioinf.shenwei.me/seqkit/usage/#split2)            |Split sequences into files by size/parts (FASTA, PE/SE FASTQ)                                |FASTA/Q        |                  |             |
 |                 |[head](https://bioinf.shenwei.me/seqkit/usage/#head)                |print the first N FASTA/Q records, or leading records whose total length >= L                |FASTA/Q        |                  |             |
 |                 |[head-genome](https://bioinf.shenwei.me/seqkit/usage/#head-genome)  |Print sequences of the first genome with common prefixes in name                             |FASTA/Q        |                  |             |

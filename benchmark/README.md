@@ -1,10 +1,27 @@
 # Benchmark
 
+## Index benchmarks
+
+- [faidx](faidx_compare.md) compares `.fai` and `.fai.bin` for FASTA and FASTQ.
+- [Two-pass BGZF access](two_pass_bgzf.md) compares `direct` and `cache` on
+  short and long FASTQ reads and adds `temp` for a synthetic human genome.
+
+Both scripts generate BGZF inputs directly. For a quick check, run from the repository
+root with Python 3.11+, GNU time at `/usr/bin/time`, bgzip and SeqKit on PATH.
+
+```sh
+exe=$(command -v seqkit)
+python3 benchmark/faidx_compare.py "$exe" --runs 1
+python3 benchmark/two_pass_bgzf.py "$exe" --quick
+```
+
+## Old benchmarks
+
 Datasets and results are described at [http://shenwei356.github.io/seqkit/benchmark](http://shenwei356.github.io/seqkit/benchmark)
 
 ***The benchmark needs be performed in Linux-like operating systems.***
 
-## Install softwares
+### Install softwares
 
 Softwares
 
@@ -41,12 +58,12 @@ The edited code is
       if $config{bar_width} < 1;
     }
 
-## Clone this repository
+### Clone this repository
 
     git clone https://github.com/shenwei356/seqkit
     cd seqkit/benchmark
 
-## Data preparation
+### Data preparation
 
 [http://shenwei356.github.io/seqkit/benchmark/#datasets](http://shenwei356.github.io/seqkit/benchmark/#datasets)
 
@@ -57,7 +74,7 @@ Or download all test data [seqkit-benchmark-data.tar.gz](http://app.shenwei.me/d
     tar -zxvf seqkit-benchmark-data.tar.gz
     mv seqkit-benchmark-data/* seqkit/benchmark
 
-## Run tests
+### Run tests
 
 A Perl scripts
 [`run.pl`](https://github.com/shenwei356/seqkit/blob/master/benchmark/run_benchmark_00_all.pl)
@@ -88,7 +105,7 @@ To test performance of other functions in seqkit, run:
 
     ./run.pl run_test*.sh -n 1 -o benchmark.seqkit.tsv
 
-## Plot result
+### Plot result
 
 R libraries `dplyr`, `ggplot2`, `scales`, `ggthemes`, `ggrepel` are needed.
 

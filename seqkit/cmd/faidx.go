@@ -22,10 +22,13 @@ package cmd
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"regexp"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -40,224 +43,355 @@ var faidxCmd = &cobra.Command{
 	GroupID: "basic",
 
 	Use:   "faidx",
-	Short: "create the FASTA index file and extract subsequences",
-	Long: fmt.Sprintf(`create the FASTA index file and extract subsequences
+	Short: "index FASTA/Q files and extract sequences or regions",
+	Long: fmt.Sprintf(`index FASTA/Q files and extract sequences or regions
 
-This command is similar with "samtools faidx" but has some extra features:
+Supply one plain or BGZF-compressed file on disk. The first record determines
+the input and output format.
+Without queries, the command builds or opens the selected index.
 
-  1. output full header line with the flag -f
-  2. support regular expression as sequence ID with the flag -r
-  3. if you have large number of IDs, you can use:
-        seqkit faidx seqs.fasta -l IDs.txt
-
-Attention:
-  1. The flag -U/--update-faidx is recommended to ensure the .fai file matches the FASTA file.
-  2. Missing IDs in ordinary queries are warned about; valid queries are still
-     written, and the command finishes with a nonzero exit status.
-  3. Out-of-range regions are clipped to sequence boundaries on either strand.
-  4. Only uncompressed FASTA files are supported.
-  5. If multiple records share an ID, the first record is used. For ordinary
-     queries, -i also treats IDs differing only in case as the same ID.
-
-The definition of region is 1-based and with some custom design.
-
-Examples:
 %s
 
-`, regionExample),
+Index selection:
+  1. FASTA defaults to .fai. FASTQ defaults to .fai.bin, even if .fai exists.
+     Use --fai or --compact for the same selection on creation and lookup.
+  2. Text indexes have five columns for FASTA and six for FASTQ. BGZF also
+     uses .gzi. These indexes support direct reads of short intervals.
+     -i and -r automatically select .fai because they need the original IDs.
+     -f and custom FASTQ IDs use .seqkit.fai instead.
+  3. Compact indexes store byte or BGZF virtual offsets without a .gzi.
+     Use literal, case-sensitive IDs and default ID parsing. Each matching
+     record is read in full and must be smaller than 4 GiB when decoded.
+  4. After editing or recompressing the input, use -U with the same flags.
+     A change in input size invalidates .fai.bin. If only the modification
+     time differs, faidx warns and continues.
+
+Queries:
+  1. Use -l for a file of IDs or regions. Use -r for regular expressions.
+     Missing literal IDs produce warnings and a nonzero status after all
+     matches have been written.
+  2. For each query, .fai.bin returns all matching records in input order.
+     Text indexes keep the first record per key and report skipped duplicates
+     when built. Use --fai to return only the first FASTQ match.
+  3. Coordinates are 1-based, inclusive and clipped at sequence boundaries.
+     Descending ranges reverse-complement bases and reverse FASTQ qualities.
+  4. FASTQ IDs may contain colons. An exact ID takes precedence over a
+     numeric suffix. Use ID:3-3 for base 3 if ID:3 is also a read ID.
+  5. FASTA records may be empty. FASTQ reads must be nonempty. Multiline
+     FASTQ requires matching sequence and quality line widths within each
+     read. The last line may be shorter.
+
+Examples:
+  seqkit faidx genome.fa.gz chr1:100001-100100
+  seqkit faidx --compact contigs.fa -l ids.txt
+  seqkit faidx reads.fq.gz run:7:42 run:7:42:5-3
+  seqkit faidx --fai reads.fq.gz -l regions.txt
+
+%s
+`, bgzfConversionHelp, regionExample),
 	Run: func(cmd *cobra.Command, args []string) {
 		config := getConfigs(cmd)
 		runtime.GOMAXPROCS(config.Threads)
-		fai.MapWholeFile = false
-		quiet := config.Quiet
-
-		// Validate before opening output or replacing an index, including full-head mode.
-		idRe, err := regexp.Compile(config.IDRegexp)
-		if err != nil {
-			checkError(fmt.Errorf("fail to compile ID regexp %q: %w", config.IDRegexp, err))
+		regionFile := getFlagString(cmd, "region-file")
+		files := getFileListFromArgsAndFile(cmd, args, false, "infile-list", false, regionFile)
+		file := files[0]
+		if isStdin(file) {
+			checkError(fmt.Errorf("stdin not supported"))
 		}
+		idRe, err := regexp.Compile(config.IDRegexp)
+		checkError(err)
 		if idRe.NumSubexp() == 0 {
 			checkError(fmt.Errorf("regular expression must contain a capturing group for the ID; default: %s", fastx.DefaultIDRegexp))
 		}
-
 		fullHead := getFlagBool(cmd, "full-head")
 		ignoreCase := getFlagBool(cmd, "ignore-case")
 		useRegexp := getFlagBool(cmd, "use-regexp")
-		regionFile := getFlagString(cmd, "region-file")
-
-		immediateOutput := getFlagBool(cmd, "immediate-output")
-
-		updateFaidx := getFlagBool(cmd, "update-faidx")
-
-		files := getFileListFromArgsAndFile(cmd, args, false, "infile-list", false, getFlagString(cmd, "region-file"))
-
-		file := files[0]
-		checkOutputFiles([]string{file}, []string{config.OutFile}, !config.SkipFileCheck)
-
-		if file == "-" {
-			checkError(fmt.Errorf("stdin not supported"))
+		immediate := getFlagBool(cmd, "immediate-output")
+		compact := getFlagBool(cmd, "compact")
+		standard := getFlagBool(cmd, "fai")
+		update := getFlagBool(cmd, "update-faidx")
+		custom := config.IDRegexp != fastx.DefaultIDRegexp
+		if compact && (standard || fullHead || custom || useRegexp || ignoreCase) {
+			checkError(fmt.Errorf("--compact requires literal, case-sensitive IDs and default ID parsing; omit --compact for --fai, -f, -i, -r or custom IDs"))
 		}
-
-		// Reject every supported compression suffix before opening output or updating indexes.
-		if !isPlainFile(file) {
-			checkError(fmt.Errorf("compressed file not supported; use an uncompressed FASTA file"))
+		format, err := fai.DetectFormat(file)
+		if err != nil {
+			// Probe only on failure so valid inputs need no extra file open.
+			if bgzf, gzip, probeErr := fai.ProbeCompression(file); probeErr == nil && gzip && !bgzf {
+				err = ordinaryGzipError(file)
+			}
+			checkError(err)
 		}
-
-		// create and read .fai
-		var idx fai.Index
-		var fileFai string
-		var idRegexp string
-		if fullHead {
-			fileFai = file + ".seqkit.fai"
-			idRegexp = "^(.+)$"
-		} else {
-			fileFai = file + ".fai"
-			idRegexp = config.IDRegexp
+		fastq := format == fai.FASTQ
+		fullIndex := fullHead || fastq && custom
+		// The input format selects the default, independently of existing sidecars.
+		index := file + ".fai"
+		pattern := config.IDRegexp
+		if fullIndex {
+			index = file + ".seqkit.fai"
+			pattern = `^(.+)$`
+		} else if compact || fastq && !standard && !ignoreCase && !useRegexp {
+			index = file + fai.CompactExt
 		}
-
-		// Protect the index before opening an output that could truncate it.
-		checkError(checkFASTAIndexFile(fileFai))
-		checkOutputFiles([]string{fileFai}, []string{config.OutFile}, true)
-		if updateFaidx || fileNotExists(fileFai) {
-			checkOutputFiles([]string{file}, []string{fileFai}, !config.SkipFileCheck)
-			for _, input := range []string{regionFile, getFlagString(cmd, "infile-list")} {
-				if input != "" {
-					checkOutputFiles([]string{input}, []string{fileFai}, true)
+		checkIndexPaths(file, index, config, regionFile, getFlagString(cmd, "infile-list"))
+		queries, patterns, ambiguous := readIndexQueries(cmd, files[1:], config.Quiet, fastq)
+		build := update || fileNotExists(index)
+		if build && len(ambiguous) > 0 {
+			checkError(validateFastqIDs(file, idRe, ignoreCase, ambiguous))
+		}
+		if !config.Quiet {
+			if build {
+				log.Infof("create %s index: %s", format, index)
+			} else {
+				log.Infof("read %s index: %s", format, index)
+			}
+		}
+		reader, err := fai.Open(file, fai.Options{Format: format, IndexFile: index, Rebuild: update, IDRegexp: pattern, NoMmap: !fastq})
+		checkError(err)
+		defer closeOutput(reader)
+		var names indexNames
+		if len(queries)+len(patterns) > 0 && (fullIndex || ignoreCase || useRegexp) {
+			names = selectIndexNames(reader, idRe, fullHead, fullIndex && (!fastq || custom), ignoreCase && !useRegexp, patterns)
+		}
+		if useRegexp {
+			for id := range names {
+				queries = append(queries, indexQuery{ID: id, Region: [2]int{1, -1}})
+			}
+			sort.Slice(queries, func(i, j int) bool { return names[queries[i].ID].start < names[queries[j].ID].start })
+		}
+		// For an existing index, check ambiguous IDs by lookup before opening
+		// the output. A rebuild already resolved them against the input.
+		for id, invalid := range ambiguous {
+			name, ok := names.lookup(id)
+			if !ok {
+				checkError(invalid)
+			}
+			_, err := reader.SubSeq(name.key, 1, 1)
+			if errors.Is(err, fai.ErrSeqNotExists) {
+				checkError(invalid)
+			}
+			checkError(err)
+		}
+		out, err := config.openOutput(config.OutFile)
+		checkError(err)
+		missing := false
+		// Text indexes can stream forward queries directly, including named regions.
+		width := config.LineWidth
+		if fastq {
+			width = 0
+		}
+		stream := func(key, head string, start, end int) error {
+			if err := reader.WriteSubSeqAs(out.Writer, key, head, start, end, width); err != nil {
+				return err
+			}
+			if immediate {
+				return out.Flush()
+			}
+			return nil
+		}
+		// Emit each match immediately so repeated IDs never require a result list.
+		emit := func(head string, m fai.Match) error {
+			bases, qual := m.Seq, m.Qual
+			if fastq {
+				// Retain all four lines even for an empty clipped interval.
+				out.WriteString("@" + head + "\n")
+				out.Write(bases)
+				out.WriteString("\n+\n")
+				out.Write(qual)
+			} else {
+				out.WriteString(">" + head + "\n")
+				if err := fastx.WriteWrapped(out, bases, config.LineWidth); err != nil {
+					return err
 				}
 			}
-		}
-
-		if regionFile != "" {
-			checkOutputFiles([]string{regionFile}, []string{config.OutFile}, true)
-		}
-		faidxQueries, queriesRe := readIndexQueries(cmd, files[1:], quiet)
-
-		outfh, err := config.openOutput(config.OutFile)
-		checkError(err)
-		defer closeOutput(outfh)
-
-		if !quiet {
-			log.Infof("create or read FASTA index ...")
-		}
-
-		if FileExists(fileFai) && updateFaidx {
-			checkError(removeFASTAIndex(fileFai))
-			if !quiet {
-				log.Infof("delete the old FASTA index file: %s", fileFai)
+			out.WriteByte('\n')
+			if immediate {
+				return out.Flush()
 			}
+			return nil
 		}
-
-		if fileNotExists(fileFai) {
-			if !quiet {
-				log.Infof("create FASTA index for %s", file)
-			}
-			idx, err = fai.CreateWithIDRegexp(file, fileFai, idRegexp)
-			checkError(err)
-		} else {
-			if !quiet {
-				log.Infof("read FASTA index from %s", fileFai)
-			}
-			idx, err = fai.Read(fileFai)
-			checkError(err)
-
-			if len(idx) == 0 {
-				log.Warningf("0 records loaded from %s, please check if it matches the FASTA file, or switch on the flag -U/--update-faidx", fileFai)
-			} else if !quiet {
-				log.Infof("  %d records loaded from %s", len(idx), fileFai)
-			}
-		}
-
-		if len(faidxQueries) == 0 && len(queriesRe) == 0 {
-			return
-		}
-
-		var faidx *fai.Faidx
-		faidx, err = fai.NewWithIndex(file, idx)
-		checkError(err)
-		defer faidx.Close()
-
-		// save id and header in a map(id:head)
-		id2head := make(map[string]string)
-		var id string
-		for head := range idx {
-			if fullHead {
-				id = string(fastx.ParseHeadID(idRe, []byte(head)))
-			} else {
-				id = head
-			}
-			// Regex matching must retain case-distinct IDs and the original text.
-			if ignoreCase && !useRegexp {
-				id = strings.ToLower(id)
-			}
-			// Match ID-only index creation by retaining the first physical record.
-			if previous, exists := id2head[id]; exists && idx[previous].Start < idx[head].Start {
+		for _, query := range queries {
+			err := query.fetch(reader, names, config.Alphabet, stream, emit)
+			if errors.Is(err, fai.ErrSeqNotExists) {
+				log.Warningf("sequence not found: %s%s", query.ID, query.Suffix)
+				missing = true
 				continue
 			}
-			id2head[id] = head
-		}
-
-		// Resolve parsed queries only after the index is available. Missing IDs
-		// still allow valid queries to be written before the final failure status.
-		missing := false
-		if !useRegexp {
-			matched := faidxQueries[:0]
-			for _, query := range faidxQueries {
-				if _, ok := id2head[query.ID]; !ok {
-					missing = true
-					log.Warningf("sequence not found: %s", query.ID)
-					continue
-				}
-				matched = append(matched, query)
-			}
-			faidxQueries = matched
-		} else {
-			for id = range id2head {
-				for _, re := range queriesRe {
-					if re.MatchString(id) {
-						faidxQueries = append(faidxQueries, indexQuery{ID: id, Region: [2]int{1, -1}})
-						break
-					}
-				}
+			if err != nil {
+				closeOutput(out)
+				checkError(err)
 			}
 		}
-
-		var head string
-		var subseq []byte
-		var text []byte
-		var buffer *bytes.Buffer
-		var _s *seq.Seq
-		for _, faidxQ := range faidxQueries {
-			head = id2head[faidxQ.ID]
-			start, end, reverse := faidxQ.bounds()
-			if start < -idx[head].Length {
-				start = 1
-			}
-			subseq, err = faidx.SubSeq(head, start, end)
-			checkError(err)
-			if reverse {
-				alphabet := indexAlphabet(config.Alphabet, subseq)
-				_s, err = seq.NewSeqWithoutValidation(alphabet, subseq)
-				if err != nil {
-					checkError(fmt.Errorf("failed to reverse complement region: %s:%d-%d", head, faidxQ.Region[0], faidxQ.Region[1]))
-				}
-				subseq = _s.RevComInplace().Seq
-			}
-
-			outfh.WriteString(">" + faidxQ.header(head, start, reverse) + "\n")
-			text, buffer = wrapByteSlice(subseq, config.LineWidth, buffer)
-			outfh.Write(text)
-
-			if immediateOutput {
-				outfh.Flush()
-			}
-
-			outfh.WriteString("\n")
-		}
+		closeOutput(out)
 		if missing {
-			closeOutput(outfh)
 			os.Exit(255)
 		}
 	},
+}
+
+// checkIndexPaths protects the input, sidecars and query lists before any writes.
+func checkIndexPaths(file, index string, config Config, auxiliary ...string) {
+	checkIndexOutput(config.OutFile)
+	checkOutputFiles([]string{file}, []string{config.OutFile}, !config.SkipFileCheck)
+	checkOutputFiles(indexSidecars(file), []string{config.OutFile}, true)
+	paths := []string{index}
+	if !strings.HasSuffix(index, fai.CompactExt) {
+		bgzf, _, err := fai.ProbeCompression(file)
+		checkError(err)
+		if bgzf {
+			paths = append(paths, file+".gzi")
+		}
+	}
+	for _, path := range paths {
+		checkError(checkFASTAIndexFile(path))
+	}
+	checkOutputFiles([]string{file}, paths, true)
+	for _, input := range auxiliary {
+		if input != "" {
+			checkOutputFiles([]string{input}, append(paths, config.OutFile), true)
+		}
+	}
+}
+
+// indexName separates the stored index key from the requested output header.
+type indexName struct {
+	start int64  // Physical input order for matches.
+	key   string // Exact key in the text index.
+	head  string // Original case, with the description only for -f.
+}
+
+// indexNames maps selected or case-folded IDs to their first physical record.
+type indexNames map[string]indexName
+
+// selectIndexNames filters regular expressions before folding IDs or resolving duplicates.
+func selectIndexNames(idx *fai.Faidx, idRe *regexp.Regexp, fullHead, parseID, fold bool, patterns []*regexp.Regexp) indexNames {
+	names := make(indexNames)
+	for key, record := range idx.Entries() {
+		id := key
+		if parseID {
+			id = string(fastx.ParseHeadID(idRe, []byte(key)))
+		} else if fullHead {
+			id = firstIndexWord(key)
+		}
+		if len(patterns) > 0 {
+			match := false
+			for _, re := range patterns {
+				if re.MatchString(id) {
+					match = true
+					break
+				}
+			}
+			if !match {
+				continue
+			}
+		}
+		head := id
+		if fullHead {
+			head = key
+		}
+		if fold {
+			id = strings.ToLower(id)
+		}
+		if previous, ok := names[id]; !ok || record.Start < previous.start {
+			names[id] = indexName{record.Start, key, head}
+		}
+	}
+	return names
+}
+
+// lookup bypasses the map for ordinary queries, including all compact lookups.
+func (names indexNames) lookup(id string) (indexName, bool) {
+	if names == nil {
+		return indexName{key: id, head: id}, true
+	}
+	name, found := names[id]
+	return name, found
+}
+
+// fetch handles literal FASTQ IDs before interpreting numeric suffixes.
+// FASTA retains its historical coordinate-first interpretation.
+func (q indexQuery) fetch(idx *fai.Faidx, names indexNames, alphabet *seq.Alphabet,
+	stream func(string, string, int, int) error, emit func(string, fai.Match) error) error {
+	if idx.IsFastq() {
+		if literal, found := names.lookup(q.ID + q.Suffix); found {
+			if !idx.IsCompact() {
+				if err := stream(literal.key, literal.head, 1, -1); err != fai.ErrSeqNotExists {
+					return err
+				}
+			} else {
+				matched := false
+				for m, err := range idx.Matches(literal.key, 1, -1) {
+					if err != nil {
+						return err
+					}
+					if err = emit(literal.head, m); err != nil {
+						return err
+					}
+					matched = true
+				}
+				if matched {
+					return nil
+				}
+			}
+		}
+		if q.Suffix == "" {
+			id, begin, end, parseErr := parseRegion(q.ID)
+			if parseErr != nil || id == q.ID {
+				return fai.ErrSeqNotExists
+			}
+			q = indexQuery{ID: id, Region: [2]int{begin, end}, Suffix: q.ID[len(id):]}
+		}
+	}
+	name, found := names.lookup(q.ID)
+	if !found {
+		return fai.ErrSeqNotExists
+	}
+	start, end, reverse := q.bounds()
+	// Each compact match can have a different length. Clip negative starts
+	// after lookup while keeping direct interval reads for text indexes.
+	left, right := start, end
+	if start < 0 {
+		if idx.IsCompact() {
+			left, right = 1, -1
+		} else if r, ok := idx.Entry(name.key); ok && start < -r.Length {
+			left, start = 1, 1
+		}
+	}
+	if !idx.IsCompact() && !reverse {
+		return stream(name.key, q.header(name.head, start, false), left, right)
+	}
+	matched := false
+	for m, err := range idx.Matches(name.key, left, right) {
+		if err != nil {
+			return err
+		}
+		first := start
+		if start < 0 && idx.IsCompact() {
+			if first < -len(m.Seq) {
+				first = 1
+			}
+			if l, r, ok := nonemptySubLocation(len(m.Seq), first, end); ok {
+				m.Seq = m.Seq[l-1 : r]
+				if m.Qual != nil {
+					m.Qual = m.Qual[l-1 : r]
+				}
+			} else {
+				m.Seq, m.Qual = nil, nil
+			}
+		}
+		if reverse {
+			s := seq.Seq{Alphabet: indexAlphabet(alphabet, m.Seq), Seq: m.Seq, Qual: m.Qual}
+			s.RevComInplace()
+		}
+		if err = emit(q.header(name.head, first, reverse), m); err != nil {
+			return err
+		}
+		matched = true
+	}
+	if !matched {
+		return fai.ErrSeqNotExists
+	}
+	return nil
 }
 
 // indexQuery represents a literal ID or a 1-based inclusive region.
@@ -268,11 +402,12 @@ type indexQuery struct {
 }
 
 // readIndexQueries validates file and command-line queries before any writes.
-func readIndexQueries(cmd *cobra.Command, args []string, quiet bool) ([]indexQuery, []*regexp.Regexp) {
+func readIndexQueries(cmd *cobra.Command, args []string, quiet, fastq bool) ([]indexQuery, []*regexp.Regexp, map[string]error) {
 	file := getFlagString(cmd, "region-file")
 	useRegexp := getFlagBool(cmd, "use-regexp")
 	ignoreCase := getFlagBool(cmd, "ignore-case")
-	fastq := cmd.Name() == "fqidx"
+
+	var ambiguous map[string]error
 	var queries []indexQuery
 	var patterns []*regexp.Regexp
 	add := func(query string) {
@@ -291,13 +426,21 @@ func readIndexQueries(cmd *cobra.Command, args []string, quiet bool) ([]indexQue
 		if ignoreCase {
 			query = strings.ToLower(query)
 		}
-		// A numeric FASTQ ID component need not fit in an int. Defer single
-		// positions until lookup fails, but validate explicit ranges now.
+		// Defer single positions until literal FASTQ lookup fails.
 		if fastq && !strings.Contains(query[strings.LastIndexByte(query, ':')+1:], "-") {
 			queries = append(queries, indexQuery{ID: query, Region: [2]int{1, -1}})
 			return
 		}
 		id, begin, end, err := parseRegion(query)
+		if fastq && err != nil {
+			// A range that overflows int can still be a literal FASTQ ID.
+			if ambiguous == nil {
+				ambiguous = make(map[string]error)
+			}
+			ambiguous[query] = err
+			queries = append(queries, indexQuery{ID: query, Region: [2]int{1, -1}})
+			return
+		}
 		checkError(err)
 		queries = append(queries, indexQuery{ID: id, Region: [2]int{begin, end}, Suffix: query[len(id):]})
 	}
@@ -319,7 +462,48 @@ func readIndexQueries(cmd *cobra.Command, args []string, quiet bool) ([]indexQue
 	for _, arg := range args {
 		add(arg)
 	}
-	return queries, patterns
+	return queries, patterns, ambiguous
+}
+
+// firstIndexWord matches the default FASTQ key used by both index formats.
+func firstIndexWord(head string) string {
+	id := strings.TrimLeft(head, " \t\v\f\r")
+	if i := strings.IndexAny(id, " \t\v\f\r"); i >= 0 {
+		id = id[:i]
+	}
+	return id
+}
+
+// validateFastqIDs checks only overflowing ranges, in one pass before -U or
+// -o can replace files. Ordinary queries require no additional input scan.
+func validateFastqIDs(file string, idRe *regexp.Regexp, fold bool, pending map[string]error) error {
+	custom := idRe.String() != fastx.DefaultIDRegexp
+	reader, err := fastx.NewReader(seq.Unlimit, file, fastx.DefaultIDRegexp)
+	if err != nil {
+		return err
+	}
+	defer reader.Close()
+	for len(pending) > 0 {
+		record, err := reader.Read()
+		if err == io.EOF {
+			for _, invalid := range pending {
+				return invalid
+			}
+		}
+		if err != nil {
+			return err
+		}
+		id := firstIndexWord(string(record.Name))
+		if custom {
+			head := bytes.ReplaceAll(record.Name, []byte{'\t'}, []byte{' '})
+			id = string(fastx.ParseHeadID(idRe, head))
+		}
+		if fold {
+			id = strings.ToLower(id)
+		}
+		delete(pending, id)
+	}
+	return nil
 }
 
 // bounds determines orientation before clipping either endpoint.
@@ -352,40 +536,16 @@ func indexAlphabet(alphabet *seq.Alphabet, bases []byte) *seq.Alphabet {
 
 func init() {
 	RootCmd.AddCommand(faidxCmd)
-
-	faidxCmd.Flags().BoolP("use-regexp", "r", false, "IDs are regular expression. But subseq region is not supported here.")
-	faidxCmd.Flags().BoolP("ignore-case", "i", false, "ignore case")
-	faidxCmd.Flags().BoolP("full-head", "f", false, "print full header line instead of just ID. New fasta index file ending with .seqkit.fai will be created")
-	faidxCmd.Flags().StringP("region-file", "l", "", "file containing a list of regions")
-
-	faidxCmd.Flags().BoolP("immediate-output", "I", false, "print output immediately, do not use write buffer")
-	faidxCmd.Flags().BoolP("update-faidx", "U", false, "update the fasta index file if it exists. Use this if you are not sure whether the fasta file changed")
-
-	faidxCmd.SetUsageTemplate(`Usage:{{if .Runnable}}
-  {{if .HasAvailableFlags}}{{appendIfNotPresent .UseLine "[flags]"}}{{else}}{{.UseLine}}{{end}}{{end}}{{if .HasAvailableSubCommands}}
-  {{ .CommandPath}} [command]{{end}} <fasta-file> [regions...]{{if gt .Aliases 0}}
-
-Aliases:
-  {{.NameAndAliases}}
-{{end}}{{if .HasExample}}
-
-Examples:
-{{ .Example }}{{end}}{{ if .HasAvailableSubCommands}}
-Available Commands:{{range .Commands}}{{if .IsAvailableCommand}}
-  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{end}}{{ if .HasAvailableLocalFlags}}
-
-Flags:
-{{.LocalFlags.FlagUsagesWrapped 110 | trimTrailingWhitespaces}}{{end}}{{if .HasAvailableInheritedFlags}}
-
-Global Flags:
-{{.InheritedFlags.FlagUsagesWrapped 110 | trimTrailingWhitespaces}}{{end}}{{if .HasHelpSubCommands}}
-
-Additional help topics:{{range .Commands}}{{if .IsHelpCommand}}
-  {{rpad .CommandPath .CommandPathPadding}} {{.Short}}{{end}}{{end}}{{end}}{{ if .HasAvailableSubCommands }}
-
-Use "{{.CommandPath}} [command] --help" for more information about a command.{{end}}
-`)
-
+	faidxCmd.SetUsageTemplate(usageTemplate("<fasta/q-file> [regions...]"))
+	flags := faidxCmd.Flags()
+	flags.Bool("fai", false, "use a text .fai (default for FASTA)")
+	flags.Bool("compact", false, "use .fai.bin for literal IDs (default for FASTQ, reads whole records)")
+	flags.BoolP("full-head", "f", false, "print full headers using a separate .seqkit.fai index")
+	flags.BoolP("ignore-case", "i", false, "ignore case when matching IDs")
+	flags.BoolP("use-regexp", "r", false, "match IDs using regular expressions (text index only, no regions)")
+	flags.StringP("region-file", "l", "", "file of IDs or regions, one per line (use - for stdin)")
+	flags.BoolP("immediate-output", "I", false, "flush output after each record")
+	flags.BoolP("update-faidx", "U", false, "rebuild the selected index after editing or recompressing the input")
 }
 
 var reRegionFull = regexp.MustCompile(`^(.+?):(\-?\d+)\-(\-?\d+)$`)
