@@ -207,7 +207,8 @@ Indexed FASTQ requires nonempty reads and matching sequence and quality
 line widths within each read. Use `-U` after editing or recompressing a file.
 Standard input, ordinary gzip, xz, zstd, bzip2 and LZ4 use a temporary
 uncompressed file and its index. SeqKit removes both on completion or error.
-Use `-k` to keep them. The default temporary
+Use `-k` to keep them. Both temporary files use owner-only permissions
+on Unix. The default temporary
 directory for `shuffle` is the system temporary directory. Use `--tmp-dir`
 to change it. `sort` and `split` use the input directory when possible,
 falling back to the system temporary directory for stdin or input in

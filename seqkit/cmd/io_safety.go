@@ -303,6 +303,16 @@ func copySeqsToTemp(file, dir string) (string, int, error) {
 		_ = os.Remove(name)
 		return "", 0, err
 	}
+	// Reserve the full-header index privately. fai preserves this permission
+	// limit when rebuilding, including while it writes the replacement.
+	index, err := os.OpenFile(name+".seqkit.fai", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		_ = os.Remove(name)
+		return "", 0, err
+	}
+	if err := index.Close(); err != nil {
+		return "", 0, errors.Join(err, cleanupTempSeqs(name))
+	}
 	return name, n, nil
 }
 

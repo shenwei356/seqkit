@@ -13,6 +13,7 @@
         - Return a nonzero status for missing IDs while keeping valid results. [#618](https://github.com/shenwei356/seqkit/issues/618)
     - `seqkit sort/shuffle/split`:
         - **Use `-2` with plain or BGZF FASTA and FASTQ** and stream long records from the index. Use `--bgzf-mode` to choose direct access, block caching or a temporary uncompressed copy.
+        - Keep temporary sequence files and their indexes private, including when retained with `-k`.
     - `seqkit rmdup`:
         - **Reduce memory use and add approximate deduplication** (`-b/--use-bf`). Bloom filter false positives can discard unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
     - `seqkit grep`:

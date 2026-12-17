@@ -225,7 +225,8 @@ func openTwoPass(cmd *cobra.Command, config *Config, file, dir, mode string, upd
 	if bgzf && mode == "cache" {
 		cache = 32 << 20
 	}
-	idx, err := openFullIndex(file, fai.Auto, update, cache)
+	// A temporary copy starts with an empty, private index reservation.
+	idx, err := openFullIndex(file, fai.Auto, update || temporary, cache)
 	checkError(err)
 	if temporary && !keep {
 		idx.temporary = true

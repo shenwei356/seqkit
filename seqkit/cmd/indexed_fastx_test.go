@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -159,5 +160,31 @@ func TestTwoPassFailureCleanup(t *testing.T) {
 				t.Fatalf("unexpected temporary files: %v %v", files, err)
 			}
 		})
+	}
+}
+
+// TestTwoPassPrivateFiles covers the decompressed input and its full-header index.
+func TestTwoPassPrivateFiles(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix file permissions")
+	}
+	for _, input := range []string{">r\nAC\n", "@r\nAC\n+\n12\n"} {
+		dir := t.TempDir()
+		if _, stderr, err := runCLI(t, input, "shuffle", "-2", "-k", "--tmp-dir", dir); err != nil {
+			t.Fatalf("%v: %s", err, stderr)
+		}
+		files, err := filepath.Glob(filepath.Join(dir, "seqkit-*.fastx*"))
+		if err != nil || len(files) != 2 {
+			t.Fatalf("temporary files: %v %v", files, err)
+		}
+		for _, file := range files {
+			info, err := os.Stat(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.Mode().Perm()&0077 != 0 || info.Size() == 0 {
+				t.Errorf("%s: mode %04o, size %d", file, info.Mode().Perm(), info.Size())
+			}
+		}
 	}
 }
