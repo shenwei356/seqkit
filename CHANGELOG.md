@@ -1,6 +1,7 @@
-- [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-xx-xx
+- [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-12-24
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.15.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0)
     - `seqkit`:
+        - **faster FASTA/Q reading speed and lower peak memory use for chromosome-sized sequences**.
         - **Write `.gz`, `.bgz`, and `.bgzf` files as BGZF by default** for parallel decompression. Standard output stays uncompressed. [#443](https://github.com/shenwei356/seqkit/issues/443)
         - Protect inputs from accidental overwrites and reject conflicting uses of stdin. [#613](https://github.com/shenwei356/seqkit/issues/613)
         - Report corrupt compressed input. [#610](https://github.com/shenwei356/seqkit/issues/610)

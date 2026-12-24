@@ -141,8 +141,8 @@ github.com/ruudk/golang-pdf417 v0.0.0-20201230142125-a7e3863a1245/go.mod h1:pQAZ
 github.com/scylladb/termtables v0.0.0-20191203121021-c4c0b6d42ff4/go.mod h1:C1a7PQSMz9NShzorzCiG2fk9+xuCgLkPeCvMHYR2OWg=
 github.com/shenwei356/bgzip v0.1.1 h1:hVORj5hctiyyn8CVYIto0QyT+kon835zpEW0JYLrUNg=
 github.com/shenwei356/bgzip v0.1.1/go.mod h1:IR8fN6dXHJYxX2Ez0IOjfHgDK8YkyxYLKrNltJB7CtE=
-github.com/shenwei356/bio v0.18.1 h1:0+6JLnc3BZ5hqArtZHsC7eKWZxxjxeFyHY5xD0uW9Zc=
-github.com/shenwei356/bio v0.18.1/go.mod h1:6aaXpAOzvV8qiZgOVcPe/ZAp/1Y2/HfiWzw0tolyBO8=
+github.com/shenwei356/bio v0.18.3 h1:8lq625PBmsdf7n/j8/QPXHPPwCIR6nUTxtAMb5FWwk4=
+github.com/shenwei356/bio v0.18.3/go.mod h1:NTvhuOkbsoRzWpYNs1OsuwHR/sVmd93AgP+L7h7/REM=
 github.com/shenwei356/bwt v0.6.1 h1:BDS1nhhIxiC284OKtLBUgy+U5L/7WrvT/ehOExB/DSA=
 github.com/shenwei356/bwt v0.6.1/go.mod h1:2pciIGqLh9Xl3NhbPHAie69rigG0W7xDa0gVHLT+G7g=
 github.com/shenwei356/go-logging v0.0.0-20171012171522-c6b9702d88ba h1:UvnrxFDPmz7agYX0eQ2JEorTKn1ORnZ9dT5OzbjPvK8=
@@ -153,8 +153,8 @@ github.com/shenwei356/stable v0.3.0 h1:xdhOjC4dljGgOehEyaA/+RkieDGQgQeT0Hw/MCI4W
 github.com/shenwei356/stable v0.3.0/go.mod h1:kuH6vvTNoopJVPCFQSYhw13WHB3xhRaekIZOp4IcQ1Y=
 github.com/shenwei356/util v0.5.7 h1:86BsS2cOr86wO6Cahu//TBsfUoKWYwOMiUfvMc6J0RQ=
 github.com/shenwei356/util v0.5.7/go.mod h1:srQnMZk3ntd9AidKyEdsROEazlEn+dI8ZI0/5EQznw4=
-github.com/shenwei356/xopen v0.5.1 h1:MpkoVuxPqBlxOSxn6/BOH+2WJQ7+ml4rdRvmJ9e8IxA=
-github.com/shenwei356/xopen v0.5.1/go.mod h1:yIMIkuiI0RhDVfz2b94m3okS+XC+4xK6j5SVvNoVAiY=
+github.com/shenwei356/xopen v0.5.2 h1:eQg68fFzTtGESy3EQ5gcYuYvoLcZZkLBpKsK8gWQig8=
+github.com/shenwei356/xopen v0.5.2/go.mod h1:yIMIkuiI0RhDVfz2b94m3okS+XC+4xK6j5SVvNoVAiY=
 github.com/smallfish/simpleyaml v0.1.0 h1:5uAZdLAiHxS9cmzkOxg7lH0dILXKTD7uRZbAhyHmyU0=
 github.com/smallfish/simpleyaml v0.1.0/go.mod h1:gU3WdNn44dQVAbVHD2SrSqKKCvmzFApWD2UURhgEj1M=
 github.com/spf13/cobra v1.10.2 h1:DMTTonx5m65Ic0GOoRY2c16WCbHxOOw6xxezuLaBpcU=
