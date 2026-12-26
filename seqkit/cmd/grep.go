@@ -72,8 +72,8 @@ Attention:
      Patterns in file do not follow this rule.
   5. The order of sequences in result is consistent with that in original
      file, not the order of the query patterns. 
-     But for FASTA file, you can use:
-        seqkit faidx seqs.fasta --infile-list IDs.txt
+     To retrieve records from an index in query order, use:
+        seqkit faidx seqs.fasta -l IDs.txt
   6. For multiple patterns, you can either set "-p" multiple times, i.e.,
      -p pattern1 -p pattern2, or give a file of patterns via "-f/--pattern-file".
   7. --delete-matched removes one matched pattern per selected record across

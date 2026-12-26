@@ -65,7 +65,7 @@ Wei Shen\*, Botond Sipos, and Liuyang Zhao. 2024. SeqKit2: A Swiss Army Knife fo
 *Notes*
 
 - please open an issue to request binaries for other platforms.
-- run `seqkit version` to check update !!!
+- Run `seqkit version -u` to check for updates.
 - run `seqkit genautocomplete` to update shell autocompletion script !!!
 
 ## Installation
