@@ -195,12 +195,12 @@ func assertInvalidBufferSizes(t *testing.T, command string) {
 	}
 }
 
-// TestBGZipOutputs exercises primary, derived and auxiliary output paths through the CLI.
-func TestBGZipOutputs(t *testing.T) {
+// TestGzipOutputs exercises primary, derived and auxiliary output paths through the CLI.
+func TestGzipOutputs(t *testing.T) {
 	const fq = "@r\nACGT\n+\nIIII\n"
 	dir := t.TempDir()
 	input := auditInput(t, dir, "reads.fq", fq+fq)
-	checkBGZF := func(t *testing.T, path, want string) {
+	checkGzip := func(t *testing.T, path, want string, bgzf bool) {
 		t.Helper()
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -210,8 +210,8 @@ func TestBGZipOutputs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(r.Extra) != 6 || string(r.Extra[:4]) != "BC\x02\x00" {
-			t.Fatal("missing BGZF block header")
+		if isBGZF := len(r.Extra) == 6 && string(r.Extra[:4]) == "BC\x02\x00"; isBGZF != bgzf {
+			t.Fatalf("BGZF header present: %t, want %t", isBGZF, bgzf)
 		}
 		got, err := io.ReadAll(r)
 		if err != nil || string(got) != want {
@@ -221,48 +221,67 @@ func TestBGZipOutputs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, args := range [][]string{{"seq", input}, {"seq", input, "-o", "-"}} {
+	for _, args := range [][]string{{"seq", input}, {"seq", input, "--out-gzip", "-o", "-"}} {
 		if out, stderr, err := runCLI(t, "", args...); err != nil || out != fq+fq {
 			t.Fatalf("expected plain stdout for %v: %v %s", args, err, stderr)
 		}
 	}
 	for _, tc := range []struct {
+		name    string
 		path    string
 		options []string
+		bgzf    bool
 	}{
-		{"out.fq.gz", nil},
-		{"out.fq.GZ", []string{"--compress-level", "0"}},
-		{"out.fq.BGZ", nil},
-		{"out.fq.bgzf", nil},
+		{"default", "out.fq.gz", nil, true},
+		{"default-uppercase", "out.fq.GZ", []string{"--compress-level", "0"}, true},
+		{"ordinary-gzip", "out.fq.gz", []string{"--out-gzip"}, false},
+		{"ordinary-gzip-uppercase", "out.fq.GZ", []string{"--out-gzip", "--compress-level", "0"}, false},
+		{"explicit-bgz", "out.fq.BGZ", []string{"--out-gzip"}, true},
+		{"explicit-bgzf", "out.fq.bgzf", []string{"--out-gzip"}, true},
 	} {
-		t.Run(tc.path, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			dest := filepath.Join(dir, tc.path)
 			args := append([]string{"seq", "-o", dest, input}, tc.options...)
 			if _, stderr, err := runCLI(t, "", args...); err != nil {
 				t.Fatalf("%v: %s", err, stderr)
 			}
-			checkBGZF(t, dest, fq+fq)
+			checkGzip(t, dest, fq+fq, tc.bgzf)
 		})
 	}
-	dup := filepath.Join(dir, "dup.fq.gz")
-	plain := filepath.Join(dir, "unique.fq")
-	if _, stderr, err := runCLI(t, "", "rmdup", "-o", plain, "-d", dup, input); err != nil {
-		t.Fatalf("%v: %s", err, stderr)
-	}
-	checkBGZF(t, dup, fq)
-	if data, err := os.ReadFile(plain); err != nil || string(data) != fq {
-		t.Fatalf("unexpected plain output: %q %v", data, err)
-	}
 
-	parts := filepath.Join(dir, "parts")
-	if _, stderr, err := runCLI(t, "", "split2", "-s", "1", "-e", ".gz", "-O", parts, input); err != nil {
-		t.Fatalf("%v: %s", err, stderr)
-	}
-	paths, err := filepath.Glob(filepath.Join(parts, "*.fq.gz"))
-	if err != nil || len(paths) != 2 {
-		t.Fatalf("unexpected parts: %v, %v", paths, err)
-	}
-	for _, path := range paths {
-		checkBGZF(t, path, fq)
+	for _, tc := range []struct {
+		name   string
+		option []string
+		bgzf   bool
+	}{
+		{"bgzf-derived", nil, true},
+		{"gzip-derived", []string{"--out-gzip"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			dup := filepath.Join(dir, "dup.fq.gz")
+			plain := filepath.Join(dir, "unique.fq")
+			args := append([]string{"rmdup", "-o", plain, "-d", dup, input}, tc.option...)
+			if _, stderr, err := runCLI(t, "", args...); err != nil {
+				t.Fatalf("%v: %s", err, stderr)
+			}
+			checkGzip(t, dup, fq, tc.bgzf)
+			if data, err := os.ReadFile(plain); err != nil || string(data) != fq {
+				t.Fatalf("unexpected plain output: %q %v", data, err)
+			}
+
+			parts := filepath.Join(dir, "parts")
+			args = append([]string{"split2", "-s", "1", "-e", ".gz", "-O", parts, input}, tc.option...)
+			if _, stderr, err := runCLI(t, "", args...); err != nil {
+				t.Fatalf("%v: %s", err, stderr)
+			}
+			paths, err := filepath.Glob(filepath.Join(parts, "*.fq.gz"))
+			if err != nil || len(paths) != 2 {
+				t.Fatalf("unexpected parts: %v, %v", paths, err)
+			}
+			for _, path := range paths {
+				checkGzip(t, path, fq, tc.bgzf)
+			}
+		})
 	}
 }

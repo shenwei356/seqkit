@@ -349,8 +349,7 @@ func getConfigs(cmd *cobra.Command) Config {
 	outfile := getFlagString(cmd, "out-file")
 
 	level := getFlagInt(cmd, "compress-level")
-	// bgzip := getFlagBool(cmd, "out-bgzip")
-	bgzip := true
+	bgzip := !getFlagBool(cmd, "out-gzip")
 
 	f := strings.ToLower(outfile)
 	var ranges [2]int
@@ -360,7 +359,7 @@ func getConfigs(cmd *cobra.Command) Config {
 		ranges = [2]int{0, 9}
 	} else if strings.HasSuffix(f, ".gz") {
 		format = "gzip"
-		ranges = [2]int{1, 9}
+		ranges = [2]int{-2, 9}
 	} else if strings.HasSuffix(f, ".zst") {
 		format = "zstd"
 		ranges = [2]int{1, 4}

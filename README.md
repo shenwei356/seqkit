@@ -36,7 +36,7 @@ and
 - **Easy to use** 
     - Ultrafast (see [technical-details](http://bioinf.shenwei.me/seqkit/usage/#technical-details-and-guides-for-use) and [benchmark](http://bioinf.shenwei.me/seqkit/benchmark))
     - Seamlessly parsing both FASTA and FASTQ formats
-    - Write BGZF (blocked gzip) by default for `.gz`, `.bgz`, and `.bgzf` files. Standard output stays uncompressed for pipes.
+    - Write BGZF (blocked gzip) by default for `.gz`, `.bgz`, and `.bgzf` files. Use `--out-gzip` for ordinary gzip in `.gz` files. Standard output stays uncompressed for pipes.
         - Read compressed files and stdin in gzip, BGZF, xz, zstd, bzip2, and LZ4 formats.
         - Extract regions directly from BGZF FASTA with `subseq` and BAM `AlnContext`. Use `sort`, `shuffle` and `split -2` with plain or compressed FASTA/Q.
     - Reproducible results (configurable rand seed in `sample` and `shuffle`)

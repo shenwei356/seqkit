@@ -55,8 +55,8 @@ Attention:
    Both first records are checked before outputs are opened. Existing matching
    outputs are overwritten; -f suppresses the directory warning. Unrelated
    files are retained.
-4. Paired and unpaired files ending in .gz, .bgz, or .bgzf use BGZF.
-   Their compressed sizes may differ from the original files.
+4. Paired and unpaired files ending in .gz, .bgz, or .bgzf use BGZF by
+   default. Use --out-gzip for ordinary gzip in .gz files.
 5. Each output retains its input format; FASTA and FASTQ mates may be mixed.
 
 Tips:
