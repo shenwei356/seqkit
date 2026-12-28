@@ -1,4 +1,4 @@
-- [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-12-24
+- [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-12-xx
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.15.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0)
     - `seqkit`:
         - **faster FASTA/Q reading speed and lower peak memory use for chromosome-sized sequences**.
@@ -8,6 +8,8 @@
         - Report corrupt compressed input. [#610](https://github.com/shenwei356/seqkit/issues/610)
         - Reduce memory use when wrapping long FASTA and FASTQ records.
         - Skip leading FASTA comments. [bio#12](https://github.com/shenwei356/bio/pull/12)
+    - new command:
+        - `seqkit mergepe`: Interleave paired-end reads from two FASTA or FASTQ files. [#226](https://github.com/shenwei356/seqkit/issues/226)
     - `seqkit faidx`:
         - **Index and query plain or BGZF-compressed FASTA and FASTQ**, including FASTQ quality scores.
         - FASTA defaults to `.fai` (`--fai`), FASTQ to `.fai.bin` (`--compact`). Compact indexes return all records with the requested ID.

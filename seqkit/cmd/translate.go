@@ -230,7 +230,10 @@ Translate Tables/Genetic Codes:
 									name += " " + string(record.Desc)
 								}
 							}
-							outfh.WriteString(">" + name + "\n\n")
+							// outfh.WriteString(">" + name + "\n\n")
+							outfh.Write(_mark_fasta)
+							outfh.WriteString(name)
+							outfh.Write(_mark_double_newlines)
 							continue
 						}
 						if err == seq.ErrUnknownCodon {

@@ -17,7 +17,7 @@ $ <b style="color: var(--md-primary-fg-color)">seqkit</b> locate -p UGAGGUAGUAG 
 - Searching: [grep](#grep), [locate](#locate), [amplicon](#amplicon), [fish](#fish)
 - Set operation: [sample](#sample), [sample2](#sample2), [rmdup](#rmdup), [common](#common),
   [duplicate](#duplicate), [split](#split), [split2](#split2), [head](#head),
-  [head-genome](#head-genome), [range](#range), [pair](#pair)
+  [head-genome](#head-genome), [range](#range), [mergepe](#mergepe), [pair](#pair)
 - Edit: [concat](#concat), [replace](#replace), [restart](#restart), [mutate](#mutate),
   [rename](#rename)
 - Ordering: [sort](#sort), [shuffle](#shuffle)
@@ -375,6 +375,7 @@ Commands for Set Operation:
   duplicate       duplicate sequences N times
   head            print the first N FASTA/Q records, or leading records whose total length >= L
   head-genome     print sequences of the first genome with common prefixes in name
+  mergepe         interleave paired-end reads from two FASTA/Q files
   pair            match up paired-end reads from two FASTA/Q files
   range           print FASTA/Q records in a range (start:end)
   rmdup           remove duplicated sequences by ID/name/sequence
@@ -3451,6 +3452,52 @@ Examples
         [INFO] write 1 sequences to file: stdin.split/cel-mir-1.fasta
         [INFO] write 1 sequences to file: stdin.split/cel-mir-2.fasta
         [INFO] write 1 sequences to file: stdin.split/cel-mir-34.fasta
+
+## mergepe
+
+Usage
+
+``` text
+$ seqkit mergepe -h
+
+interleave paired-end reads from two FASTA/Q files
+
+Each pair is written as read1 followed by read2. Both inputs must use the
+same format and contain the same IDs in the same order. Use 'seqkit pair'
+first if the inputs contain unpaired or out-of-order reads.
+
+Use - for either input to read from stdin. Output goes to stdout by default.
+If a mismatch occurs after output starts, earlier pairs remain in the output.
+
+Use -s/--add-mate-suffix to append /1 and /2 to the output IDs before any
+header description. IDs are matched before adding the suffixes.
+
+For input IDs already ending in /1 and /2, extract the shared part with:
+  --id-regexp '^(\S+)/[12](\s|$)'
+
+Usage:
+  seqkit mergepe [flags]
+
+Flags:
+  -s, --add-mate-suffix   append /1 to read1 IDs and /2 to read2 IDs
+  -h, --help              help for mergepe
+  -1, --read1 string      read1 file (compressed or plain, - for stdin)
+  -2, --read2 string      read2 file (compressed or plain, - for stdin)
+```
+
+Examples
+
+1. Interleave matched reads into a single FASTQ file.
+
+        seqkit mergepe -1 reads_1.fq.gz -2 reads_2.fq.gz -o interleaved.fq.gz
+
+2. Add mate suffixes while interleaving reads with matching IDs.
+
+        seqkit mergepe -1 reads_1.fq.gz -2 reads_2.fq.gz --add-mate-suffix -o interleaved.fq.gz
+
+3. Interleave reads whose input IDs already have `/1` and `/2` suffixes.
+
+        seqkit mergepe -1 reads_1.fq.gz -2 reads_2.fq.gz --id-regexp '^(\S+)/[12](\s|$)' -o interleaved.fq.gz
 
 ## pair
 

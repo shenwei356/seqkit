@@ -655,3 +655,4 @@ var _mark_fasta = []byte{'>'}
 var _mark_fastq = []byte{'@'}
 var _mark_plus_newline = []byte{'+', '\n'}
 var _mark_newline = []byte{'\n'}
+var _mark_double_newlines = []byte{'\n', '\n'}

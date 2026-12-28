@@ -25,7 +25,14 @@ func prepareOutputDir(dir string, force bool) {
 // writeFastxRecord keeps each input's format, including empty FASTQ records.
 func writeFastxRecord(w *xopen.Writer, record *fastx.Record, fastq bool, width int) {
 	if fastq && len(record.Seq.Qual) == 0 {
-		w.WriteString("@" + string(record.Name) + "\n" + string(record.Seq.Seq) + "\n+\n\n")
+		// w.WriteString("@" + string(record.Name) + "\n" + string(record.Seq.Seq) + "\n+\n\n")
+		w.Write(_mark_fastq)
+		w.Write(record.Name)
+		w.Write(_mark_newline)
+		w.Write(record.Seq.Seq)
+		w.Write(_mark_newline)
+		w.Write(_mark_plus_newline)
+		w.Write(_mark_newline)
 		return
 	}
 	record.FormatToWriter(w, width)
