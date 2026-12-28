@@ -42,6 +42,7 @@
         - Interpret K/M/G/T as powers of 1,000 for sequence lengths.
     - `seqkit locate`:
         - Combine command-line and file patterns and correct minus-strand coordinates on circular sequences. [#618](https://github.com/shenwei356/seqkit/issues/618)
+        - Expand degenerate residues in pattern files (`-d -f`) as amino acids with `-t protein`.
     - `seqkit merge-slides`:
         - Fix interval merging and preserve window endpoints. Thanks to @sixty-66 for the endpoint fix. [#619](https://github.com/shenwei356/seqkit/issues/619), [#624](https://github.com/shenwei356/seqkit/pull/624)
     - `seqkit pair`:

@@ -187,6 +187,8 @@ Attention:
 				}
 
 				if degenerate {
+					// Residue codes depend on the sequence type, as for -p.
+					record.Seq.Alphabet = alphabet
 					s = record.Seq.Degenerate2Regexp()
 				} else if useRegexp {
 					s = string(record.Seq.Seq)
