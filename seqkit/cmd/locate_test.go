@@ -211,3 +211,37 @@ func TestLocateValidateLeadingEmptyRecords(t *testing.T) {
 		assertLeadingEmptyValidation(t, append([]string{"locate", "-p", "AC"}, mode...)...)
 	}
 }
+
+// TestLocateDegenerateProteinPatternFile ensures -f expands residues like -p.
+func TestLocateDegenerateProteinPatternFile(t *testing.T) {
+	const header = "seqID\tpatternName\tpattern\tstrand\tstart\tend\tmatched\n"
+	for _, test := range []struct {
+		seqType, pattern, sequence, want string
+	}{
+		{"protein", "NXS", "MANGSKL", "NXS\t+\t3\t5\tNGS\n"},  // N is Asn, X is any residue
+		{"protein", "RGD", "MAGTRGDL", "RGD\t+\t5\t7\tRGD\n"}, // not AGT, as for nucleotide codes
+		{"protein", "BZJ", "MDQLNEIK", "BZJ\t+\t2\t4\tDQL\nBZJ\t+\t5\t7\tNEI\n"},
+		{"dna", "RGD", "CCAGTCC", "RGD\t+\t3\t5\tAGT\n"},
+		{"auto", "RGD", "CCAGTCC", "RGD\t+\t3\t5\tAGT\n"},
+	} {
+		t.Run(test.seqType+"/"+test.pattern, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), "patterns.fa")
+			if err := os.WriteFile(file, []byte(">"+test.pattern+"\n"+test.pattern+"\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			want := header
+			for _, hit := range strings.SplitAfter(test.want, "\n") {
+				if hit != "" {
+					want += "s\t" + test.pattern + "\t" + hit
+				}
+			}
+			for _, source := range [][]string{{"-p", test.pattern}, {"-f", file}} {
+				args := append([]string{"locate", "-P", "-d", "-t", test.seqType}, source...)
+				out, stderr, err := runCLI(t, ">s\n"+test.sequence+"\n", args...)
+				if err != nil || stderr != "" || out != want {
+					t.Errorf("%s: out=%q, want %q, err=%v, stderr=%s", source[0], out, want, err, stderr)
+				}
+			}
+		})
+	}
+}
