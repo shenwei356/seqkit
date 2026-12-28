@@ -7,7 +7,8 @@
         - Protect inputs from accidental overwrites and reject conflicting uses of stdin. [#613](https://github.com/shenwei356/seqkit/issues/613)
         - Report corrupt compressed input. [#610](https://github.com/shenwei356/seqkit/issues/610)
         - Reduce memory use when wrapping long FASTA and FASTQ records.
-        - Skip leading FASTA comments. [bio#12](https://github.com/shenwei356/bio/pull/12)
+        - Skip leading FASTA comments. By @adamjohnwright. [bio#12](https://github.com/shenwei356/bio/pull/12)
+        - Try SeqKit in an interactive sandbox.bio terminal on the documentation home page. By @robertaboukhalil. [#623](https://github.com/shenwei356/seqkit/pull/623)
     - new command:
         - `seqkit mergepe`: Interleave paired-end reads from two FASTA or FASTQ files. [#226](https://github.com/shenwei356/seqkit/issues/226)
     - `seqkit faidx`:
@@ -42,7 +43,7 @@
         - Interpret K/M/G/T as powers of 1,000 for sequence lengths.
     - `seqkit locate`:
         - Combine command-line and file patterns and correct minus-strand coordinates on circular sequences. [#618](https://github.com/shenwei356/seqkit/issues/618)
-        - Expand degenerate residues in pattern files (`-d -f`) as amino acids with `-t protein`.
+        - Expand degenerate residues in pattern files (`-d -f`) as amino acids with `-t protein`. By @JRusak. [#626](https://github.com/shenwei356/seqkit/pull/626)
     - `seqkit merge-slides`:
         - Fix interval merging and preserve window endpoints. Thanks to @sixty-66 for the endpoint fix. [#619](https://github.com/shenwei356/seqkit/issues/619), [#624](https://github.com/shenwei356/seqkit/pull/624)
     - `seqkit pair`:
