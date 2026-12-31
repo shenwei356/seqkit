@@ -3,10 +3,12 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -778,5 +780,51 @@ func TestFaidxFastqNumericIDs(t *testing.T) {
 		if content, readErr := os.ReadFile(out); err == nil || readErr != nil || string(content) != "keep" {
 			t.Errorf("%s: invalid coordinate changed output", flag)
 		}
+	}
+}
+
+// TestFaidxFastqSingleCoordinateOverflow protects existing outputs and indexes.
+func TestFaidxFastqSingleCoordinateOverflow(t *testing.T) {
+	pos := strconv.FormatUint(uint64(math.MaxInt)+1, 10)
+	literal := "@literal:" + pos + "\nGT\n+\n34\n"
+	for _, mode := range []struct{ flag, ext string }{
+		{"--compact", ".fai.bin"},
+		{"--fai", ".fai"},
+	} {
+		t.Run(mode.flag, func(t *testing.T) {
+			dir := t.TempDir()
+			file := auditInput(t, dir, "reads.fq", "@r\nAC\n+\n12\n"+literal)
+			out := auditInput(t, dir, "out.fq", "keep output\n")
+			index := file + mode.ext
+			checkOverflow := func(extra ...string) {
+				t.Helper()
+				args := []string{"faidx", mode.flag, file, "r", "r:" + pos, "-o", out}
+				_, stderr, err := runCLI(t, "", append(args, extra...)...)
+				if err == nil || !strings.Contains(stderr, "invalid region coordinate") {
+					t.Errorf("expected coordinate error: %v %s", err, stderr)
+				}
+				if data, err := os.ReadFile(out); err != nil || string(data) != "keep output\n" {
+					t.Errorf("output changed: %q %v", data, err)
+				}
+			}
+
+			checkOverflow()
+			if _, err := os.Stat(index); !os.IsNotExist(err) {
+				t.Fatalf("unexpected index after failed query: %v", err)
+			}
+			got, stderr, err := runCLI(t, "", "faidx", mode.flag, file, "literal:"+pos)
+			if err != nil || got != literal {
+				t.Fatalf("literal ID: got %q, %v %s", got, err, stderr)
+			}
+			saved, err := os.ReadFile(index)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkOverflow()
+			checkOverflow("-U")
+			if data, err := os.ReadFile(index); err != nil || string(data) != string(saved) {
+				t.Errorf("index changed: %v", err)
+			}
+		})
 	}
 }

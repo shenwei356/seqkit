@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"regexp"
 	"runtime"
@@ -406,6 +407,7 @@ func readIndexQueries(cmd *cobra.Command, args []string, quiet, fastq bool) ([]i
 	file := getFlagString(cmd, "region-file")
 	useRegexp := getFlagBool(cmd, "use-regexp")
 	ignoreCase := getFlagBool(cmd, "ignore-case")
+	maxCoordinateDigits := len(strconv.Itoa(math.MaxInt))
 
 	var ambiguous map[string]error
 	var queries []indexQuery
@@ -426,14 +428,19 @@ func readIndexQueries(cmd *cobra.Command, args []string, quiet, fastq bool) ([]i
 		if ignoreCase {
 			query = strings.ToLower(query)
 		}
-		// Defer single positions until literal FASTQ lookup fails.
-		if fastq && !strings.Contains(query[strings.LastIndexByte(query, ':')+1:], "-") {
-			queries = append(queries, indexQuery{ID: query, Region: [2]int{1, -1}})
-			return
+		if fastq {
+			colon := strings.LastIndexByte(query, ':')
+			suffix := query[colon+1:]
+			// Defer ordinary IDs and short single positions. A position
+			// with enough digits to overflow needs preflight validation.
+			if colon < 0 || len(suffix) < maxCoordinateDigits && !strings.Contains(suffix, "-") {
+				queries = append(queries, indexQuery{ID: query, Region: [2]int{1, -1}})
+				return
+			}
 		}
 		id, begin, end, err := parseRegion(query)
 		if fastq && err != nil {
-			// A range that overflows int can still be a literal FASTQ ID.
+			// An overflowing coordinate can still be part of a literal FASTQ ID.
 			if ambiguous == nil {
 				ambiguous = make(map[string]error)
 			}
@@ -474,7 +481,7 @@ func firstIndexWord(head string) string {
 	return id
 }
 
-// validateFastqIDs checks only overflowing ranges, in one pass before -U or
+// validateFastqIDs checks only overflowing coordinates, in one pass before -U or
 // -o can replace files. Ordinary queries require no additional input scan.
 func validateFastqIDs(file string, idRe *regexp.Regexp, fold bool, pending map[string]error) error {
 	custom := idRe.String() != fastx.DefaultIDRegexp

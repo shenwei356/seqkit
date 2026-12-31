@@ -1,4 +1,4 @@
-- [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-12-xx
+- [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-12-31
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.15.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0)
     - `seqkit`:
         - **faster FASTA/Q reading speed and lower peak memory use for chromosome-sized sequences**.
@@ -8,13 +8,13 @@
         - Report corrupt compressed input. [#610](https://github.com/shenwei356/seqkit/issues/610)
         - Reduce memory use when wrapping long FASTA and FASTQ records.
         - Skip leading FASTA comments. By @adamjohnwright. [bio#12](https://github.com/shenwei356/bio/pull/12)
-        - Try SeqKit in an interactive sandbox.bio terminal on the documentation home page. By @robertaboukhalil. [#623](https://github.com/shenwei356/seqkit/pull/623)
+        - **Try SeqKit in an interactive sandbox.bio terminal on the documentation home page**. By @robertaboukhalil. [#623](https://github.com/shenwei356/seqkit/pull/623)
     - new command:
-        - `seqkit mergepe`: Interleave paired-end reads from two FASTA or FASTQ files. [#226](https://github.com/shenwei356/seqkit/issues/226)
+        - **`seqkit mergepe`: Interleave paired-end reads from two FASTA or FASTQ files**. [#226](https://github.com/shenwei356/seqkit/issues/226)
     - `seqkit faidx`:
         - **Index and query plain or BGZF-compressed FASTA and FASTQ**, including FASTQ quality scores.
         - FASTA defaults to `.fai` (`--fai`), FASTQ to `.fai.bin` (`--compact`). Compact indexes return all records with the requested ID.
-        - Match FASTQ IDs literally even when a numeric suffix looks like a range too large to parse.
+        - Preserve existing outputs when FASTQ query coordinates overflow, while still accepting exact IDs with those suffixes.
         - Return a nonzero status for missing IDs while keeping valid results. [#618](https://github.com/shenwei356/seqkit/issues/618)
     - `seqkit sort/shuffle/split`:
         - **Use `-2` with plain or BGZF FASTA and FASTQ** and stream long records from the index. Use `--bgzf-mode` to choose direct access, block caching or a temporary uncompressed copy.
@@ -24,6 +24,8 @@
     - `seqkit grep`:
         - **Speed up single-pattern searches with 1–4 mismatches and up to 64 characters**. By @DylanCosto. [#621](https://github.com/shenwei356/seqkit/pull/621)
         - Fix parallel mismatch searches and honor `--delete-matched` in sequence searches.
+    - `seqkit head/split2`:
+        - **Interpret K/M/G/T as powers of 1,000 for sequence lengths, instead of powers of 1,024 in previous versions**.
     - `seqkit common/grep/locate/replace/rmdup/seq`:
         - Speed up comparisons on both strands, especially for short reads.
     - `seqkit amplicon`:
@@ -39,8 +41,6 @@
         - Improve quality encoding detection and validation. [#612](https://github.com/shenwei356/seqkit/issues/612)
     - `seqkit fish`:
         - Keep the best primary BAM alignment per query ID and fix alignment statistics. [#618](https://github.com/shenwei356/seqkit/issues/618)
-    - `seqkit head/split2`:
-        - Interpret K/M/G/T as powers of 1,000 for sequence lengths.
     - `seqkit locate`:
         - Combine command-line and file patterns and correct minus-strand coordinates on circular sequences. [#618](https://github.com/shenwei356/seqkit/issues/618)
         - Expand degenerate residues in pattern files (`-d -f`) as amino acids with `-t protein`. By @JRusak. [#626](https://github.com/shenwei356/seqkit/pull/626)
