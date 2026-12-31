@@ -9,6 +9,62 @@ import (
 	"testing"
 )
 
+// TestStatsPercentageRounding checks exact decimal ties in both output modes.
+func TestStatsPercentageRounding(t *testing.T) {
+	for _, tc := range []struct {
+		count int
+		want  string
+	}{
+		{3, "0.02"},
+		{899, "4.5"},
+		{900, "4.5"},
+		{901, "4.51"},
+		{1100, "5.5"},
+	} {
+		t.Run(strconv.Itoa(tc.count), func(t *testing.T) {
+			const total = 20000
+			input := "@r\n" + strings.Repeat("G", tc.count) + strings.Repeat("A", total-tc.count) +
+				"\n+\n" + strings.Repeat("I", tc.count) + strings.Repeat("!", total-tc.count) + "\n"
+			checkStatsOutput(t, input, map[string]string{"Q20(%)": tc.want, "Q30(%)": tc.want, "GC(%)": tc.want})
+		})
+	}
+}
+
+// TestStatsLengthPrecision checks that the average rounds to an integer.
+func TestStatsLengthPrecision(t *testing.T) {
+	checkStatsOutput(t, ">a\nA\n>b\nAC\n>c\nACG\n>d\nACGT\n",
+		map[string]string{"avg_len": "3", "Q1": "1.5", "Q2": "2.5", "Q3": "3.5"})
+	checkStatsOutput(t, ">a\n"+strings.Repeat("A", 1000)+"\n", map[string]string{"avg_len": "1000"})
+}
+
+// checkStatsOutput compares named numeric columns across the aligned and TSV output.
+func checkStatsOutput(t *testing.T, input string, want map[string]string) {
+	t.Helper()
+	for _, flag := range []string{"-a", "-Ta"} {
+		out, stderr, err := runCLI(t, input, "stats", flag)
+		if err != nil {
+			t.Fatalf("stats %s: %v %s", flag, err, stderr)
+		}
+		rows := strings.Split(strings.TrimSpace(out), "\n")
+		if len(rows) != 2 {
+			t.Fatalf("expected header and one row: %q", out)
+		}
+		header, values := strings.Fields(rows[0]), strings.Fields(rows[1])
+		if len(header) != len(values) {
+			t.Fatalf("mismatched columns: %q", out)
+		}
+		fields := make(map[string]string, len(header))
+		for i, name := range header {
+			fields[name] = values[i]
+		}
+		for name, expected := range want {
+			if strings.ReplaceAll(fields[name], ",", "") != expected {
+				t.Errorf("%s %s=%q, want %q", flag, name, fields[name], expected)
+			}
+		}
+	}
+}
+
 // TestStatsLeadingEmptyRecords keeps alphabet-dependent counts independent of
 // where empty records occur, while preserving explicitly selected alphabets.
 func TestStatsLeadingEmptyRecords(t *testing.T) {
@@ -16,10 +72,10 @@ func TestStatsLeadingEmptyRecords(t *testing.T) {
 		bases, alphabet, gc, unknown string
 		flags                        []string
 	}{
-		{"GCNN", "DNA", "50.00", "2", nil},
-		{"GUNN", "RNA", "25.00", "2", nil},
-		{"EFXX", "Protein", "0.00", "2", nil},
-		{"GCNN", "Unlimit", "0.00", "0", []string{"-t", "unlimit"}},
+		{"GCNN", "DNA", "50", "2", nil},
+		{"GUNN", "RNA", "25", "2", nil},
+		{"EFXX", "Protein", "0", "2", nil},
+		{"GCNN", "Unlimit", "0", "0", []string{"-t", "unlimit"}},
 	} {
 		for _, fastq := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/fastq=%t", tc.alphabet, fastq), func(t *testing.T) {
@@ -130,13 +186,14 @@ func TestStatsSolexa(t *testing.T) {
 				q30++
 			}
 		}
-		want := fmt.Sprintf("%.2f", -10*math.Log10(probability/float64(len(qualities))))
-		if fields["AvgQual"] != want {
-			t.Fatalf("AvgQual=%s want=%s", fields["AvgQual"], want)
+		want, err := strconv.ParseFloat(fmt.Sprintf("%.2f", -10*math.Log10(probability/float64(len(qualities)))), 64)
+		got, parseErr := strconv.ParseFloat(fields["AvgQual"], 64)
+		if err != nil || parseErr != nil || got != want {
+			t.Fatalf("AvgQual=%s want=%g", fields["AvgQual"], want)
 		}
 		for field, count := range map[string]int{"Q20(%)": q20, "Q30(%)": q30} {
 			got, err := strconv.ParseFloat(fields[field], 64)
-			if err != nil || got != math.Round(100*float64(count)/float64(len(qualities))) {
+			if err != nil || got != math.Round(10000*float64(count)/float64(len(qualities)))/100 {
 				t.Fatalf("%s=%s", field, fields[field])
 			}
 		}

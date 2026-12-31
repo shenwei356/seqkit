@@ -48,8 +48,8 @@ Sequence format and type are automatically detected.
     $ seqkit stat *.gz
     file                      format  type     num_seqs      sum_len  min_len   avg_len    max_len
     duplicated-reads.fq.gz    FASTQ   DNA        15,000    1,515,000      101       101        101
-    viral.1.1.genomic.fna.gz  FASTA   DNA         7,048  203,325,120      200  28,848.6  2,473,870
-    viral.1.protein.faa.gz    FASTA   Protein   252,611   62,024,702        5     245.5      8,960
+    viral.1.1.genomic.fna.gz  FASTA   DNA         7,048  203,325,120      200    28,849  2,473,870
+    viral.1.protein.faa.gz    FASTA   Protein   252,611   62,024,702        5       246      8,960
 
 ## How to get GC content of every sequence in FASTA/Q file?
 

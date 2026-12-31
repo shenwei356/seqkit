@@ -643,11 +643,11 @@ Examples
 
         $ cat hairpin.fa | seqkit seq -m 100 | seqkit stats
         file  format  type  num_seqs    sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA     10,975  1,565,486      100    142.6    2,354
+        -     FASTA   RNA     10,975  1,565,486      100      143    2,354
 
         $ cat hairpin.fa | seqkit seq -m 100 -M 1000 | seqkit stats
         file  format  type  num_seqs    sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA     10,972  1,560,270      100    142.2      938
+        -     FASTA   RNA     10,972  1,560,270      100      142      938
         
 1. Choose some sequences to edit.
 
@@ -767,7 +767,7 @@ For sparse queries, index the plain or BGZF FASTA once and reuse it.
         $ seqkit subseq --gtf chr1.gtf.gz --chr 1 --feature CDS chr1.fa.gz -o chr1.gtf.cds.fa
         $ seqkit stats chr1.gtf.cds.fa
         file             format  type  num_seqs    sum_len  min_len  avg_len  max_len
-        chr1.gtf.cds.fa  FASTA   DNA     65,012  9,842,274        1    151.4   12,045
+        chr1.gtf.cds.fa  FASTA   DNA     65,012  9,842,274        1      151   12,045
 
 1. Get CDS and 3bp up-stream sequences
 
@@ -799,8 +799,8 @@ For sparse queries, index the plain or BGZF FASTA once and reuse it.
         $ seqkit rmdup chr1.bed.fa.gz -o chr1.bed.rmdup.fa.gz
         $ seqkit stats --quiet chr1.bed.fa.gz chr1.bed.rmdup.fa.gz
         file                  format  type  num_seqs      sum_len  min_len  avg_len    max_len
-        chr1.bed.fa.gz        FASTA   DNA    231,974  716,686,044        1  3,089.5  1,551,957
-        chr1.bed.rmdup.fa.gz  FASTA   DNA     90,914  586,924,922        1  6,455.8  1,551,957
+        chr1.bed.fa.gz        FASTA   DNA    231,974  716,686,044        1    3,090  1,551,957
+        chr1.bed.rmdup.fa.gz  FASTA   DNA     90,914  586,924,922        1    6,456  1,551,957
 
     You can also try BED extraction with the small FASTA file above:
 
@@ -900,7 +900,7 @@ Columns:
   4.  num_seqs  number of sequences
   5.  sum_len   number of bases or residues       , with gaps or spaces counted
   6.  min_len   minimal sequence length           , with gaps or spaces counted
-  7.  avg_len   average sequence length           , with gaps or spaces counted
+  7.  avg_len   average sequence length rounded to the nearest integer
   8.  max_len   maximal sequence length           , with gaps or spaces counted
   9.  Q1        first quartile of sequence length , with gaps or spaces counted
   10. Q2        median of sequence length         , with gaps or spaces counted
@@ -961,32 +961,33 @@ Examples
 1. General use
 
         $ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz
-        file           format  type  num_seqs    sum_len  min_len  avg_len  max_len
-        hairpin.fa.gz  FASTA   RNA     28,645  2,949,871       39      103    2,354
-        mature.fa.gz   FASTA   RNA     35,828    781,222       15     21.8       34
-        reads_1.fq.gz  FASTQ   DNA      2,500    567,516      226      227      229
-        reads_2.fq.gz  FASTQ   DNA      2,500    560,002      223      224      225
+        file               format  type  num_seqs    sum_len  min_len  avg_len  max_len
+        hairpin.fa.gz      FASTA   RNA     28,645  2,949,871       39      103    2,354
+        mature.fa.gz       FASTA   RNA     35,828    781,222       15       22       34
+        Illimina1.8.fq.gz  FASTQ   DNA     10,000  1,500,000      150      150      150
+        reads_1.fq.gz      FASTQ   DNA      2,500    567,516      226      227      229
+        reads_2.fq.gz      FASTQ   DNA      2,500    560,002      223      224      225
 
 1. Machine-friendly tabular format
 
         $ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz -T
-        file    format  type    num_seqs        sum_len min_len avg_len max_len
-        hairpin.fa.gz   FASTA   RNA     28645   2949871 39      103.0   2354
-        mature.fa.gz    FASTA   RNA     35828   781222  15      21.8    34
-        Illimina1.8.fq.gz       FASTQ   DNA     10000   1500000 150     150.0   150
-        reads_1.fq.gz   FASTQ   DNA     2500    567516  226     227.0   229
-        reads_2.fq.gz   FASTQ   DNA     2500    560002  223     224.0   225
+        file	format	type	num_seqs	sum_len	min_len	avg_len	max_len
+        hairpin.fa.gz	FASTA	RNA	28645	2949871	39	103	2354
+        mature.fa.gz	FASTA	RNA	35828	781222	15	22	34
+        Illimina1.8.fq.gz	FASTQ	DNA	10000	1500000	150	150	150
+        reads_1.fq.gz	FASTQ	DNA	2500	567516	226	227	229
+        reads_2.fq.gz	FASTQ	DNA	2500	560002	223	224	225
 
         # So you can process the result with tools like csvtk: http://bioinf.shenwei.me/csvtk
 
         $ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz -T | csvtk pretty -t
         file                format   type   num_seqs   sum_len   min_len   avg_len   max_len
         -----------------   ------   ----   --------   -------   -------   -------   -------
-        hairpin.fa.gz       FASTA    RNA    28645      2949871   39        103.0     2354
-        mature.fa.gz        FASTA    RNA    35828      781222    15        21.8      34
-        Illimina1.8.fq.gz   FASTQ    DNA    10000      1500000   150       150.0     150
-        reads_1.fq.gz       FASTQ    DNA    2500       567516    226       227.0     229
-        reads_2.fq.gz       FASTQ    DNA    2500       560002    223       224.0     225
+        hairpin.fa.gz       FASTA    RNA    28645      2949871   39        103       2354
+        mature.fa.gz        FASTA    RNA    35828      781222    15        22        34
+        Illimina1.8.fq.gz   FASTQ    DNA    10000      1500000   150       150       150
+        reads_1.fq.gz       FASTQ    DNA    2500       567516    226       227       229
+        reads_2.fq.gz       FASTQ    DNA    2500       560002    223       224       225
 
 
         # To markdown
@@ -994,19 +995,19 @@ Examples
         $ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz -T | csvtk csv2md -t
         |file             |format|type|num_seqs|sum_len|min_len|avg_len|max_len|
         |:----------------|:-----|:---|:-------|:------|:------|:------|:------|
-        |hairpin.fa.gz    |FASTA |RNA |28645   |2949871|39     |103.0  |2354   |
-        |mature.fa.gz     |FASTA |RNA |35828   |781222 |15     |21.8   |34     |
-        |Illimina1.8.fq.gz|FASTQ |DNA |10000   |1500000|150    |150.0  |150    |
-        |reads_1.fq.gz    |FASTQ |DNA |2500    |567516 |226    |227.0  |229    |
-        |reads_2.fq.gz    |FASTQ |DNA |2500    |560002 |223    |224.0  |225    |
+        |hairpin.fa.gz    |FASTA |RNA |28645   |2949871|39     |103    |2354   |
+        |mature.fa.gz     |FASTA |RNA |35828   |781222 |15     |22     |34     |
+        |Illimina1.8.fq.gz|FASTQ |DNA |10000   |1500000|150    |150    |150    |
+        |reads_1.fq.gz    |FASTQ |DNA |2500    |567516 |226    |227    |229    |
+        |reads_2.fq.gz    |FASTQ |DNA |2500    |560002 |223    |224    |225    |
 
     |file             |format|type|num_seqs|sum_len|min_len|avg_len|max_len|
     |:----------------|:-----|:---|:-------|:------|:------|:------|:------|
-    |hairpin.fa.gz    |FASTA |RNA |28645   |2949871|39     |103.0  |2354   |
-    |mature.fa.gz     |FASTA |RNA |35828   |781222 |15     |21.8   |34     |
-    |Illimina1.8.fq.gz|FASTQ |DNA |10000   |1500000|150    |150.0  |150    |
-    |reads_1.fq.gz    |FASTQ |DNA |2500    |567516 |226    |227.0  |229    |
-    |reads_2.fq.gz    |FASTQ |DNA |2500    |560002 |223    |224.0  |225    |
+    |hairpin.fa.gz    |FASTA |RNA |28645   |2949871|39     |103    |2354   |
+    |mature.fa.gz     |FASTA |RNA |35828   |781222 |15     |22     |34     |
+    |Illimina1.8.fq.gz|FASTQ |DNA |10000   |1500000|150    |150    |150    |
+    |reads_1.fq.gz    |FASTQ |DNA |2500    |567516 |226    |227    |229    |
+    |reads_2.fq.gz    |FASTQ |DNA |2500    |560002 |223    |224    |225    |
 
 
 1. [MultiQC](https://docs.seqera.io/multiqc/modules/seqkit) report
@@ -1022,7 +1023,7 @@ Examples
         $ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz -a
         file               format  type  num_seqs    sum_len  min_len  avg_len  max_len   Q1   Q2   Q3  sum_gap  N50  N50_num  Q20(%)  Q30(%)  AvgQual  GC(%)  sum_n
         hairpin.fa.gz      FASTA   RNA     28,645  2,949,871       39      103    2,354   76   91  111        0  101   10,075       0       0        0  45.77    255
-        mature.fa.gz       FASTA   RNA     35,828    781,222       15     21.8       34   21   22   22        0   22   17,144       0       0        0   47.6      0
+        mature.fa.gz       FASTA   RNA     35,828    781,222       15       22       34   21   22   22        0   22   17,144       0       0        0   47.6      0
         Illimina1.8.fq.gz  FASTQ   DNA     10,000  1,500,000      150      150      150  150  150  150        0  150    5,000   96.16   89.71    24.82  49.91     38
         reads_1.fq.gz      FASTQ   DNA      2,500    567,516      226      227      229  227  227  227        0  227    1,250   91.24   86.62    15.45  53.63     44
         reads_2.fq.gz      FASTQ   DNA      2,500    560,002      223      224      225  224  224  224        0  224    1,250   91.06   87.66    14.62  54.77      2
@@ -1364,7 +1365,7 @@ Flags:
 
         $ seqkit faidx tests/hairpin.fa hsa -r | seqkit stats
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA      1,881  154,002       41     81.9      180
+        -     FASTA   RNA      1,881  154,002       41       82      180
 
 
 ### FASTQ examples
@@ -2245,13 +2246,13 @@ Examples
 
         $ cat hairpin.fa.gz | seqkit grep -s -i -p aggcg    | seqkit stats
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA      2,147  262,831       43    122.4    2,354
+        -     FASTA   RNA      2,147  262,831       43      122    2,354
         
 1. Extract sequences containing AGGCG (only in the positive strand)
 
         $ cat hairpin.fa.gz | seqkit grep -s -i -p aggcg -P | seqkit stats
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA      1,181  145,789       49    123.4    2,354
+        -     FASTA   RNA      1,181  145,789       49      123    2,354
 
 1. Circular genome
 
@@ -2269,12 +2270,12 @@ Examples
 
         $ cat hairpin.fa.gz | seqkit grep -s -i -p aggcg | seqkit stats
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA      2,147  262,831       43    122.4    2,354
+        -     FASTA   RNA      2,147  262,831       43      122    2,354
 
 
         $ zcat hairpin.fa.gz | seqkit grep -s -i -p aggcg -m 1 | seqkit stats
         file  format  type  num_seqs    sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA     22,290  2,375,819       39    106.6    2,354
+        -     FASTA   RNA     22,290  2,375,819       39      107    2,354
 
 
 1. Extract sequences starting with AGGCG
@@ -3764,11 +3765,11 @@ Examples
 
         $ seqkit head -l 1k tests/hairpin.fa | seqkit stats 
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA         11    1,050       87     95.5       99
+        -     FASTA   RNA         11    1,050       87       95       99
 
         $ seqkit head -l 10k tests/hairpin.fa | seqkit stats 
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA        114   10,052       58     88.2      119
+        -     FASTA   RNA        114   10,052       58       88      119
 
 ## head-genome
 
@@ -3849,7 +3850,7 @@ Examples
 
         $ cat tests/hairpin.fa | seqkit range -r -100:-1 | seqkit stats
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA        100    8,656       58     86.6      172
+        -     FASTA   RNA        100    8,656       58       87      172
 
 1. remove leading 100 records (tail -n +101)
 
@@ -3863,11 +3864,11 @@ Examples
 
         $ cat tests/hairpin.fa | seqkit range -r 101:150 | seqkit stats
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA         50    3,777       63     75.5       96
+        -     FASTA   RNA         50    3,777       63       76       96
 
         $ cat tests/hairpin.fa | seqkit range -r -100:-2 | seqkit stats
         file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
-        -     FASTA   RNA         99    8,484       58     85.7      146
+        -     FASTA   RNA         99    8,484       58       86      146
 
 
 ## replace

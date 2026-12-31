@@ -68,6 +68,7 @@
         - Keep paired reads together at part boundaries. [#620](https://github.com/shenwei356/seqkit/issues/620)
     - `seqkit stats`:
         - Keep valid results on read errors and continue with `--skip-err`. [#599](https://github.com/shenwei356/seqkit/issues/599)
+        - Use the same numeric precision in default and tabular output. Round average sequence lengths to whole bases or residues and round Q20, Q30, and GC percentages directly from their counts.
     - `seqkit subseq/bam`:
         - Read reference regions directly from BGZF FASTA.
     - `seqkit subseq`:

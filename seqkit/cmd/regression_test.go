@@ -504,7 +504,7 @@ func TestQualityCalculationsCLI(t *testing.T) {
 				t.Fatalf("stats: stdout=%q, err=%v, stderr=%s", stdout, err, stderr)
 			}
 			fields := strings.Split(lines[1], "\t")
-			if len(fields) != 19 || fields[14] != "100" || fields[15] != "100" || fields[16] != "40.00" {
+			if len(fields) != 19 || fields[14] != "100" || fields[15] != "100" || fields[16] != "40" {
 				t.Fatalf("unexpected quality metrics: %q", lines[1])
 			}
 		})
@@ -547,13 +547,9 @@ func TestStatsReadErrors(t *testing.T) {
 					if len(lines) != 3 {
 						t.Fatalf("expected header and both valid rows, got %q", stdout)
 					}
-					averages := []string{"4", "3"}
-					if tabular {
-						averages = []string{"4.0", "3.0"}
-					}
 					for i, want := range [][]string{
-						{files[0], "FASTA", "DNA", "1", "4", "4", averages[0], "4"},
-						{files[2], "FASTA", "Protein", "1", "3", "3", averages[1], "3"},
+						{files[0], "FASTA", "DNA", "1", "4", "4", "4", "4"},
+						{files[2], "FASTA", "Protein", "1", "3", "3", "3", "3"},
 					} {
 						if got := strings.Join(strings.Fields(lines[i+1]), "\t"); got != strings.Join(want, "\t") {
 							t.Errorf("row %d = %q, want %q", i, got, strings.Join(want, "\t"))

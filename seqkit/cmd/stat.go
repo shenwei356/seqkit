@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"math/bits"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -63,7 +64,7 @@ Columns:
   4.  num_seqs  number of sequences
   5.  sum_len   number of bases or residues       , with gaps or spaces counted
   6.  min_len   minimal sequence length           , with gaps or spaces counted
-  7.  avg_len   average sequence length           , with gaps or spaces counted
+  7.  avg_len   average sequence length rounded to the nearest integer
   8.  max_len   maximal sequence length           , with gaps or spaces counted
   9.  Q1        first quartile of sequence length , with gaps or spaces counted
   10. Q2        median of sequence length         , with gaps or spaces counted
@@ -250,7 +251,7 @@ Tips:
 					if !tabular {
 						statInfos = append(statInfos, info)
 					} else {
-						fmt.Fprintf(outfh, "%s\t%s\t%s\t%d\t%d\t%d\t%.1f\t%d",
+						fmt.Fprintf(outfh, "%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d",
 							info.file,
 							info.format,
 							info.t,
@@ -260,10 +261,10 @@ Tips:
 							info.lenAvg,
 							info.lenMax)
 						if all {
-							fmt.Fprintf(outfh, "\t%.0f\t%.0f\t%.0f\t%d\t%d\t%d\t%.0f\t%.0f\t%.2f\t%.2f\t%d",
-								info.Q1,
-								info.Q2,
-								info.Q3,
+							fmt.Fprintf(outfh, "\t%s\t%s\t%s\t%d\t%d\t%d\t%g\t%g\t%g\t%g\t%d",
+								strconv.FormatFloat(info.Q1, 'f', -1, 64),
+								strconv.FormatFloat(info.Q2, 'f', -1, 64),
+								strconv.FormatFloat(info.Q3, 'f', -1, 64),
 								info.gapSum,
 								info.N50,
 								info.L50,
@@ -326,7 +327,7 @@ Tips:
 
 				var errSum, avgQual float64
 				qual_map := seq.QUAL_MAP
-				var q20, q30 int64
+				var q20, q30 uint64
 				var qual int
 				var encodeOffset int = fqEncoding.Offset()
 				minimumQuality := 0
@@ -459,12 +460,12 @@ Tips:
 					}
 				}
 
-				// Empty records have no bases contributing to percentage metrics.
 				var q20Percent, q30Percent, gcPercent float64
-				if total := lensStats.Sum(); total > 0 {
-					q20Percent = mathutil.Round(float64(q20)/float64(total)*100, 2)
-					q30Percent = mathutil.Round(float64(q30)/float64(total)*100, 2)
-					gcPercent = mathutil.Round(float64(gcSum)/float64(total)*100, 2)
+				if all {
+					total := lensStats.Sum()
+					q20Percent = float64(roundStatsRatio(q20, total, 10000)) / 100
+					q30Percent = float64(roundStatsRatio(q30, total, 10000)) / 100
+					gcPercent = float64(roundStatsRatio(gcSum, total, 10000)) / 100
 				}
 
 				if lensStats.Count() == 0 {
@@ -490,7 +491,7 @@ Tips:
 					}
 					ch <- statInfo{file, seqFormat, t,
 						lensStats.Count(), lensStats.Sum(), gapSum, lensStats.Min(), nSum,
-						mathutil.Round(lensStats.Mean(), 1), lensStats.Max(), n50, l50,
+						roundStatsRatio(lensStats.Sum(), lensStats.Count(), 1), lensStats.Max(), n50, l50,
 						q1, q2, q3,
 						q20Percent,
 						q30Percent,
@@ -598,6 +599,20 @@ Tips:
 	},
 }
 
+// roundStatsRatio rounds a scaled ratio to the nearest integer, with halves up.
+func roundStatsRatio(numerator, denominator, scale uint64) uint64 {
+	if denominator == 0 {
+		return 0
+	}
+	// Multiplication can exceed 64 bits even when the quotient fits.
+	hi, lo := bits.Mul64(numerator, scale)
+	value, remainder := bits.Div64(hi, lo, denominator)
+	if remainder >= denominator-remainder {
+		value++
+	}
+	return value
+}
+
 type statInfo struct {
 	file   string
 	format string
@@ -609,7 +624,7 @@ type statInfo struct {
 	lenMin uint64
 	nSum   uint64
 
-	lenAvg float64
+	lenAvg uint64
 	lenMax uint64
 	N50    uint64
 	L50    int

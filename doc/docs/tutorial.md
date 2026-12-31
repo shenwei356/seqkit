@@ -116,7 +116,7 @@ used to check the peek memory usage of seqkit. Usage: `memusg [-t] command`.
 
         $ seqkit stat hsa.fa
         file    format  type  num_seqs        sum_len  min_len       avg_len      max_len
-        hsa.fa  FASTA   DNA        194  3,099,750,718      970  15,978,096.5  248,956,422
+        hsa.fa  FASTA   DNA        194  3,099,750,718      970    15,978,096  248,956,422
 
 1. Build FASTA index (***optional***, when using flag `-2` (`--two-pass`),
    some commands will automaticlly build it).
@@ -523,7 +523,7 @@ Motifs
 
         $ seqkit stat *.fasta
         file            format  type  num_seqs    sum_len    min_len    avg_len    max_len
-        PAO1.cds.fasta  FASTA   DNA      5,572  5,593,306         72    1,003.8     16,884
+        PAO1.cds.fasta  FASTA   DNA      5,572  5,593,306         72      1,004     16,884
         PAO1.fasta      FASTA   DNA          1  6,264,404  6,264,404  6,264,404  6,264,404
 
 1. Get duplicated sequences

@@ -165,7 +165,7 @@ func TestCompressedInputErrors(t *testing.T) {
 							if command.want != "" && stdout != command.want {
 								t.Fatalf("output changed: got %q, want %q", stdout, command.want)
 							}
-							if command.args[0] == "stats" && !strings.Contains(stdout, "\tFASTA\tDNA\t10\t1000\t100\t100.0\t100\n") {
+							if command.args[0] == "stats" && !strings.Contains(stdout, "\tFASTA\tDNA\t10\t1000\t100\t100\t100\n") {
 								t.Fatalf("unexpected stats: %q", stdout)
 							}
 						}
