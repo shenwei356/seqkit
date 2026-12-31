@@ -10,57 +10,21 @@ Wei Shen\*, Botond Sipos, and Liuyang Zhao. 2024. SeqKit2: A Swiss Army Knife fo
 
 ## Current Version
 
-- [SeqKit v2.14.0](https://github.com/shenwei356/seqkit/releases/tag/v2.14.0) - 2026-09-24
-[![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.14.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.14.0)
-    - `seqkit`:
-        - **Faster and 40% less memory when reading large FASTA records**.
-        - **Fixed a performance problem existing for many years: Old fastx readers could become extremely slow on BGZF FASTQ files**.
-        - Wrap sequences and qualities when explicitly specifying the line width (`-w, --line-width`), even for FASTQ files. [#583](https://github.com/shenwei356/seqkit/issues/583)
-    - `seqkit seq`:
-        - Create output directory if not exist.
-    - `seqkit stats`:
-        - Quit earlier when meeting an error, and fixed showing the error that was hidden by the progress bar. [#581](https://github.com/shenwei356/seqkit/issues/581)
-        - Fixed `N50_num` (L50) for sequences with repeated lengths.
-        - Documented how to use its tabular output with MultiQC. [#377](https://github.com/shenwei356/seqkit/issues/377)
-    - `seqkit fx2tab`:
-        - Support printing the input file name via `-f/--file-name`. [#578](https://github.com/shenwei356/seqkit/issues/578)
-    - `seqkit fa2fq`:
-        - Fixed the matching bug.
-    - `seqkit split/split2`:
-        - Added an option `-W/--part-width` to set the number of digits used for output file part numbering (zero-padded), e.g., 001, 002. [#589](https://github.com/shenwei356/seqkit/issues/589)
-    - `seqkit sample/sample2`:
-        - Updated help message. [#593](https://github.com/shenwei356/seqkit/issues/593)
-    - `seqkit scat`:
-        - Changed the regular expression for matching FASTA files. [#596](https://github.com/shenwei356/seqkit/issues/596)
-    - `seqkit replace`:
-        - Support FASTQ files with `-s/--by-seq` flag. Quality scores are automatically adjusted for deletions and equal-length replacements. Length-increasing replacements are not allowed. [#579](https://github.com/shenwei356/seqkit/issues/579)
-    - `seqkit sum`:
-        - Added a new flag `-i/--include-id` to include the sequence ID (defined by `--id-regexp`) or other information such as UMI. [#595](https://github.com/shenwei356/seqkit/issues/595)
-        - Fixed `--rna2dna`, which did not work.
-    - `seqkit bam`:
-        - Reject `--print-freq 0`, multiple BAM files in single-file modes, and range filters without a single numeric field.
-    - `seqkit sana`:
-        - Remove the 100-ms control-channel polling delay when processing files.
-    - `seqkit watch`:
-        - Reject `--print-freq 0` and multiple fields; exclude sequences without G/C from GC-skew histograms.
-    - Docker:
-        - Fixed building the image from source. [#502](https://github.com/shenwei356/seqkit/issues/502)
+v2.15.0 - 2026-12-31
 
-
-### Links
 
 | OS      | Arch   | File                                                                                                                                   | Download Count                                                                                                                                                                                                                                |
 | :------ | :------| :------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux   | 64-bit | [seqkit_linux_amd64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_linux_amd64.tar.gz)              | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_linux_amd64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_linux_amd64.tar.gz)             |
-| Linux   | arm64  | [seqkit_linux_arm64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_linux_arm64.tar.gz)              | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_linux_arm64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_linux_arm64.tar.gz)             |
-| macOS   | 64-bit | [seqkit_darwin_amd64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_darwin_amd64.tar.gz)            | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_darwin_amd64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_darwin_amd64.tar.gz)           |
-| macOS   | arm64  | [seqkit_darwin_arm64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_darwin_arm64.tar.gz)            | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_darwin_arm64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_darwin_arm64.tar.gz)           |
-| Windows | 64-bit | [seqkit_windows_amd64.exe.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_windows_amd64.exe.tar.gz)  | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_windows_amd64.exe.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_windows_amd64.exe.tar.gz) |
-| Windows | arm64  | [seqkit_windows_arm64.exe.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_windows_arm64.exe.tar.gz)  | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_windows_arm64.exe.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_windows_arm64.exe.tar.gz) |
-| FreeBSD | 64-bit | [seqkit_freebsd_amd64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_freebsd_amd64.tar.gz)          | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_freebsd_amd64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_freebsd_amd64.tar.gz)         |
-| FreeBSD | arm64  | [seqkit_freebsd_arm64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_freebsd_arm64.tar.gz)          | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_freebsd_arm64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_freebsd_arm64.tar.gz)         |
-| OpenBSD | 64-bit | [seqkit_openbsd_amd64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_openbsd_amd64.tar.gz)          | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_openbsd_amd64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_openbsd_amd64.tar.gz)         |
-| OpenBSD | arm64  | [seqkit_openbsd_arm64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_openbsd_arm64.tar.gz)          | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_openbsd_arm64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_openbsd_arm64.tar.gz)         |
+| Linux   | 64-bit | [seqkit_linux_amd64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_linux_amd64.tar.gz)              | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_linux_amd64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_linux_amd64.tar.gz)             |
+| Linux   | arm64  | [seqkit_linux_arm64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_linux_arm64.tar.gz)              | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_linux_arm64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_linux_arm64.tar.gz)             |
+| macOS   | 64-bit | [seqkit_darwin_amd64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_darwin_amd64.tar.gz)            | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_darwin_amd64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_darwin_amd64.tar.gz)           |
+| macOS   | arm64  | [seqkit_darwin_arm64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_darwin_arm64.tar.gz)            | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_darwin_arm64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_darwin_arm64.tar.gz)           |
+| Windows | 64-bit | [seqkit_windows_amd64.exe.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_windows_amd64.exe.tar.gz)  | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_windows_amd64.exe.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_windows_amd64.exe.tar.gz) |
+| Windows | arm64  | [seqkit_windows_arm64.exe.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_windows_arm64.exe.tar.gz)  | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_windows_arm64.exe.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_windows_arm64.exe.tar.gz) |
+| FreeBSD | 64-bit | [seqkit_freebsd_amd64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_freebsd_amd64.tar.gz)          | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_freebsd_amd64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_freebsd_amd64.tar.gz)         |
+| FreeBSD | arm64  | [seqkit_freebsd_arm64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_freebsd_arm64.tar.gz)          | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_freebsd_arm64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_freebsd_arm64.tar.gz)         |
+| OpenBSD | 64-bit | [seqkit_openbsd_amd64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_openbsd_amd64.tar.gz)          | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_openbsd_amd64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_openbsd_amd64.tar.gz)         |
+| OpenBSD | arm64  | [seqkit_openbsd_arm64.tar.gz](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_openbsd_arm64.tar.gz)          | [![Github Releases (by Asset)](https://img.shields.io/github/downloads/shenwei356/seqkit/latest/seqkit_openbsd_arm64.tar.gz.svg?maxAge=3600)](https://github.com/shenwei356/seqkit/releases/download/v2.15.0/seqkit_openbsd_arm64.tar.gz)         |
 
 *Notes*
 
@@ -179,6 +143,121 @@ fish:
 
 ## Release history
 
+- [SeqKit v2.15.0](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0) - 2026-12-31
+[![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.15.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.15.0)
+    - `seqkit`:
+        - **faster FASTA/Q reading speed and lower peak memory use for chromosome-sized sequences**.
+        - **Write `.gz`, `.bgz`, and `.bgzf` files as BGZF by default** for parallel decompression. Standard output stays uncompressed. [#443](https://github.com/shenwei356/seqkit/issues/443)
+        - **Use `--out-gzip` to write ordinary gzip to `.gz` files**, including files generated by splitting or pairing reads.
+        - Protect inputs from accidental overwrites and reject conflicting uses of stdin. [#613](https://github.com/shenwei356/seqkit/issues/613)
+        - Report corrupt compressed input. [#610](https://github.com/shenwei356/seqkit/issues/610)
+        - Reduce memory use when wrapping long FASTA and FASTQ records.
+        - Skip leading FASTA comments. By @adamjohnwright. [bio#12](https://github.com/shenwei356/bio/pull/12)
+        - **Try SeqKit in an interactive sandbox.bio terminal on the documentation home page**. By @robertaboukhalil. [#623](https://github.com/shenwei356/seqkit/pull/623)
+    - new command:
+        - **`seqkit mergepe`: Interleave paired-end reads from two FASTA or FASTQ files**. [#226](https://github.com/shenwei356/seqkit/issues/226)
+    - `seqkit faidx`:
+        - **Index and query plain or BGZF-compressed FASTA and FASTQ**, including FASTQ quality scores.
+        - FASTA defaults to `.fai` (`--fai`), FASTQ to `.fai.bin` (`--compact`). Compact indexes return all records with the requested ID.
+        - Preserve existing outputs when FASTQ query coordinates overflow, while still accepting exact IDs with those suffixes.
+        - Return a nonzero status for missing IDs while keeping valid results. [#618](https://github.com/shenwei356/seqkit/issues/618)
+    - `seqkit sort/shuffle/split`:
+        - **Use `-2` with plain or BGZF FASTA and FASTQ** and stream long records from the index. Use `--bgzf-mode` to choose direct access, block caching or a temporary uncompressed copy.
+        - Keep temporary sequence files and their indexes private, including when retained with `-k`.
+    - `seqkit rmdup`:
+        - **Reduce memory use and add approximate deduplication** (`-b/--use-bf`). Bloom filter false positives can discard unique records. [#625](https://github.com/shenwei356/seqkit/issues/625)
+    - `seqkit grep`:
+        - **Speed up single-pattern searches with 1–4 mismatches and up to 64 characters**. By @DylanCosto. [#621](https://github.com/shenwei356/seqkit/pull/621)
+        - Fix parallel mismatch searches and honor `--delete-matched` in sequence searches.
+    - `seqkit head/split2`:
+        - **Interpret K/M/G/T as powers of 1,000 for sequence lengths, instead of powers of 1,024 in previous versions**.
+    - `seqkit common/grep/locate/replace/rmdup/seq`:
+        - Speed up comparisons on both strands, especially for short reads.
+    - `seqkit amplicon`:
+        - Treat N as a degenerate base and choose the longest amplicon for overlapping primer matches. [#618](https://github.com/shenwei356/seqkit/issues/618)
+    - `seqkit bam`:
+        - Fix pass-through output and alignment statistics. [#616](https://github.com/shenwei356/seqkit/issues/616)
+        - Run toolbox stages in YAML order and reduce memory use with `--top-bam`.
+    - `seqkit common`:
+        - Make embedded matches reproducible and keep FASTQ qualities aligned. [#620](https://github.com/shenwei356/seqkit/issues/620)
+    - `seqkit concat`:
+        - Preserve descriptions when using custom IDs. [#614](https://github.com/shenwei356/seqkit/issues/614)
+    - `seqkit convert`:
+        - Improve quality encoding detection and validation. [#612](https://github.com/shenwei356/seqkit/issues/612)
+    - `seqkit fish`:
+        - Keep the best primary BAM alignment per query ID and fix alignment statistics. [#618](https://github.com/shenwei356/seqkit/issues/618)
+    - `seqkit locate`:
+        - Combine command-line and file patterns and correct minus-strand coordinates on circular sequences. [#618](https://github.com/shenwei356/seqkit/issues/618)
+        - Expand degenerate residues in pattern files (`-d -f`) as amino acids with `-t protein`. By @JRusak. [#626](https://github.com/shenwei356/seqkit/pull/626)
+    - `seqkit merge-slides`:
+        - Fix interval merging and preserve window endpoints. Thanks to @sixty-66 for the endpoint fix. [#619](https://github.com/shenwei356/seqkit/issues/619), [#624](https://github.com/shenwei356/seqkit/pull/624)
+    - `seqkit pair`:
+        - Pair duplicate IDs one-to-one and use less memory for ordered reads. [#620](https://github.com/shenwei356/seqkit/issues/620)
+    - `seqkit pair/rename/split/split2`:
+        - Preserve unrelated files in output directories, even with `--force`. [#620](https://github.com/shenwei356/seqkit/issues/620)
+    - `seqkit restart`:
+        - Find matches across circular sequence boundaries and keep FASTQ qualities aligned.
+    - `seqkit sample/sample2`:
+        - Support multiple inputs with single-pass `-p`, restarting the seed for each file.
+    - `seqkit scat`:
+        - Detect LZ4 files, reduce idle resource use, and improve file monitoring. [#617](https://github.com/shenwei356/seqkit/issues/617)
+    - `seqkit seq`:
+        - Apply DNA/RNA conversion to every selected record and honor line widths with `-s` and `-q`.
+    - `seqkit sort`:
+        - Reduce memory use and speed up natural sorting (`-N`).
+        - Reject mixed FASTA/FASTQ input. [#603](https://github.com/shenwei356/seqkit/issues/603)
+        - Fix case-insensitive sorting and inconsistent results with `-2`. [#602](https://github.com/shenwei356/seqkit/issues/602), [#604](https://github.com/shenwei356/seqkit/issues/604), [#605](https://github.com/shenwei356/seqkit/issues/605), [#606](https://github.com/shenwei356/seqkit/issues/606)
+    - `seqkit split`:
+        - Create balanced parts with `-p`. [#620](https://github.com/shenwei356/seqkit/issues/620)
+    - `seqkit split2`:
+        - Keep paired reads together at part boundaries. [#620](https://github.com/shenwei356/seqkit/issues/620)
+    - `seqkit stats`:
+        - Keep valid results on read errors and continue with `--skip-err`. [#599](https://github.com/shenwei356/seqkit/issues/599)
+        - Use the same numeric precision in default and tabular output. Round average sequence lengths to whole bases or residues and round Q20, Q30, and GC percentages directly from their counts.
+    - `seqkit subseq/bam`:
+        - Read reference regions directly from BGZF FASTA.
+    - `seqkit subseq`:
+        - Preserve full headers and custom IDs for indexed BED/GTF queries. Rebuild older ID-only indexes with `-U`.
+        - Improve BED/GTF region clipping and GTF attribute parsing. [#600](https://github.com/shenwei356/seqkit/issues/600)
+    - `seqkit sum`:
+        - Speed up circular sequence digests.
+    - `seqkit translate`:
+        - Correct negative-frame translation of RNA and ambiguous bases. [#619](https://github.com/shenwei356/seqkit/issues/619)
+- [SeqKit v2.14.0](https://github.com/shenwei356/seqkit/releases/tag/v2.14.0) - 2026-09-24
+[![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.14.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.14.0)
+    - `seqkit`:
+        - **Faster and 40% less memory when reading large FASTA records**.
+        - **Fixed a performance problem existing for many years: Old fastx readers could become extremely slow on BGZF FASTQ files**.
+        - Wrap sequences and qualities when explicitly specifying the line width (`-w, --line-width`), even for FASTQ files. [#583](https://github.com/shenwei356/seqkit/issues/583)
+    - `seqkit seq`:
+        - Create output directory if not exist.
+    - `seqkit stats`:
+        - Quit earlier when meeting an error, and fixed showing the error that was hidden by the progress bar. [#581](https://github.com/shenwei356/seqkit/issues/581)
+        - Fixed `N50_num` (L50) for sequences with repeated lengths.
+        - Documented how to use its tabular output with MultiQC. [#377](https://github.com/shenwei356/seqkit/issues/377)
+    - `seqkit fx2tab`:
+        - Support printing the input file name via `-f/--file-name`. [#578](https://github.com/shenwei356/seqkit/issues/578)
+    - `seqkit fa2fq`:
+        - Fixed the matching bug.
+    - `seqkit split/split2`:
+        - Added an option `-W/--part-width` to set the number of digits used for output file part numbering (zero-padded), e.g., 001, 002. [#589](https://github.com/shenwei356/seqkit/issues/589)
+    - `seqkit sample/sample2`:
+        - Updated help message. [#593](https://github.com/shenwei356/seqkit/issues/593)
+    - `seqkit scat`:
+        - Changed the regular expression for matching FASTA files. [#596](https://github.com/shenwei356/seqkit/issues/596)
+    - `seqkit replace`:
+        - Support FASTQ files with `-s/--by-seq` flag. Quality scores are automatically adjusted for deletions and equal-length replacements. Length-increasing replacements are not allowed. [#579](https://github.com/shenwei356/seqkit/issues/579)
+    - `seqkit sum`:
+        - Added a new flag `-i/--include-id` to include the sequence ID (defined by `--id-regexp`) or other information such as UMI. [#595](https://github.com/shenwei356/seqkit/issues/595)
+        - Fixed `--rna2dna`, which did not work.
+    - `seqkit bam`:
+        - Reject `--print-freq 0`, multiple BAM files in single-file modes, and range filters without a single numeric field.
+    - `seqkit sana`:
+        - Remove the 100-ms control-channel polling delay when processing files.
+    - `seqkit watch`:
+        - Reject `--print-freq 0` and multiple fields; exclude sequences without G/C from GC-skew histograms.
+    - Docker:
+        - Fixed building the image from source. [#502](https://github.com/shenwei356/seqkit/issues/502)
 - [SeqKit v2.13.0](https://github.com/shenwei356/seqkit/releases/tag/v2.13.0) - 2026-02-28
 [![Github Releases (by Release)](https://img.shields.io/github/downloads/shenwei356/seqkit/v2.13.0/total.svg)](https://github.com/shenwei356/seqkit/releases/tag/v2.13.0)
     - `seqkit`: add support for reading and writing LZ4 compression format.
