@@ -635,7 +635,7 @@
 
 
 <h1 id="seqkit-a-cross-platform-and-ultrafast-toolkit-for-fastaq-file-manipulation">SeqKit - a cross-platform and ultrafast toolkit for FASTA/Q file manipulation</h1>
-<p><strong>Try SeqKit in your browser:</strong></p>
+<p><strong><a href="https://bioinf.shenwei.me/seqkit/">Try SeqKit in your browser</a>:</strong></p>
 <pre style="border: 2px solid var(--md-primary-fg-color); border-radius: 8px; background: rgba(0, 150, 136, 0.08); padding-right: 1em"><code class="language-bash" style="background: none"><span style="color: gray"># Find let-7 microRNA</span>
 $ <b style="color: var(--md-primary-fg-color)">seqkit</b> locate -p UGAGGUAGUAG hairpin.fa.gz | head</code></pre>
 
@@ -670,15 +670,19 @@ and
 </li>
 <li><strong>Easy to use</strong> <ul>
 <li>Ultrafast (see <a href="http://bioinf.shenwei.me/seqkit/usage/#technical-details-and-guides-for-use">technical-details</a> and <a href="http://bioinf.shenwei.me/seqkit/benchmark">benchmark</a>)</li>
-<li>Seamlessly parsing both FASTA and FASTQ formats</li>
-<li>Supporting (<code>gzip</code>/<code>xz</code>/<code>zstd</code>/<code>bzip2</code>/<code>lz4</code> compressed) STDIN/STDOUT and input/output file, easily integrated in pipe</li>
+<li><strong>Seamlessly parsing both FASTA and FASTQ formats</strong></li>
+<li><strong>Write BGZF (blocked gzip) by default for <code>.gz</code>, <code>.bgz</code>, and <code>.bgzf</code> files</strong>. Use <code>--out-gzip</code> for ordinary gzip in <code>.gz</code> files. Standard output stays uncompressed for pipes.<ul>
+<li>Read compressed files and stdin in gzip, BGZF, xz, zstd, bzip2, and LZ4 formats.</li>
+<li>Use <code>sort</code>, <code>shuffle</code> and <code>split -2</code> with plain or compressed FASTA/Q.</li>
+</ul>
+</li>
 <li>Reproducible results (configurable rand seed in <code>sample</code> and <code>shuffle</code>)</li>
 <li>Supporting custom sequence ID via regular expression</li>
 <li>Supporting <a href="http://bioinf.shenwei.me/seqkit/download/#shell-completion">Bash/Zsh autocompletion</a></li>
 </ul>
 </li>
 <li><strong>Versatile commands</strong> (<a href="http://bioinf.shenwei.me/seqkit/usage/">usages and examples</a>)<ul>
-<li>Practical functions supported by <a href="#subcommands">39 subcommands</a></li>
+<li>Practical functions supported by <a href="#subcommands">40 subcommands</a></li>
 </ul>
 </li>
 </ul>
@@ -742,8 +746,8 @@ and
 <tr>
 <td style="text-align: left;"></td>
 <td style="text-align: left;"><a href="https://bioinf.shenwei.me/seqkit/usage/#faidx">faidx</a></td>
-<td style="text-align: left;">Create the FASTA index file and extract subsequences (with more features than samtools faidx)</td>
-<td style="text-align: left;">FASTA</td>
+<td style="text-align: left;">Index plain or BGZF-compressed FASTA/Q and extract regions with matching FASTQ qualities</td>
+<td style="text-align: left;">FASTA/Q</td>
 <td style="text-align: left;">+ or/and -</td>
 <td style="text-align: left;"></td>
 </tr>
@@ -886,7 +890,7 @@ and
 <tr>
 <td style="text-align: left;"></td>
 <td style="text-align: left;"><a href="https://bioinf.shenwei.me/seqkit/usage/#split">split</a></td>
-<td style="text-align: left;">Split sequences into files by id/seq region/size/parts (mainly for FASTA)</td>
+<td style="text-align: left;">Split FASTA/Q by ID, region, size or number of parts</td>
 <td style="text-align: left;">FASTA preferred</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;"></td>
@@ -919,6 +923,14 @@ and
 <td style="text-align: left;"></td>
 <td style="text-align: left;"><a href="https://bioinf.shenwei.me/seqkit/usage/#range">range</a></td>
 <td style="text-align: left;">Print FASTA/Q records in a range (start:end)</td>
+<td style="text-align: left;">FASTA/Q</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><a href="https://bioinf.shenwei.me/seqkit/usage/#mergepe">mergepe</a></td>
+<td style="text-align: left;">Interleave paired-end reads from two FASTA/Q files</td>
 <td style="text-align: left;">FASTA/Q</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;"></td>
@@ -1044,7 +1056,7 @@ and
 <p>We thank all users for their valuable feedback and suggestions. We thank all contributors for improving the code and documentation.</p>
 <p>We appreciate <a href="https://github.com/klauspost">Klaus Post</a> for his fantastic packages (
 <a href="https://github.com/klauspost/compress">compress</a> and <a href="https://github.com/klauspost/pgzip">pgzip</a>
-) which accelerate gzip file reading and writing.</p>
+) which accelerate gzip reading and BGZF compression.</p>
 <h2 id="contact">Contact</h2>
 <p><a href="https://github.com/shenwei356/seqkit/issues">Create an issue</a> to report bugs,
 propose new functions or ask for help.</p>

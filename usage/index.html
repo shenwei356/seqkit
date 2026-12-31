@@ -366,8 +366,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fasta-index" class="md-nav__link">
-    FASTA index
+  <a href="#fasta-and-fastq-indexes" class="md-nav__link">
+    FASTA and FASTQ indexes
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#two-pass-indexes" class="md-nav__link">
+    Two-pass indexes
   </a>
   
 </li>
@@ -457,6 +464,26 @@
   <a href="#faidx" class="md-nav__link">
     faidx
   </a>
+  
+    <nav class="md-nav" aria-label="faidx">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fasta-examples" class="md-nav__link">
+    FASTA examples
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fastq-examples" class="md-nav__link">
+    FASTQ examples
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -559,13 +586,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#common" class="md-nav__link">
-    common
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#split" class="md-nav__link">
     split
   </a>
@@ -575,6 +595,13 @@
         <li class="md-nav__item">
   <a href="#split2" class="md-nav__link">
     split2
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mergepe" class="md-nav__link">
+    mergepe
   </a>
   
 </li>
@@ -687,6 +714,13 @@
         <li class="md-nav__item">
   <a href="#genautocomplete" class="md-nav__link">
     genautocomplete
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#version" class="md-nav__link">
+    version
   </a>
   
 </li>
@@ -877,8 +911,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fasta-index" class="md-nav__link">
-    FASTA index
+  <a href="#fasta-and-fastq-indexes" class="md-nav__link">
+    FASTA and FASTQ indexes
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#two-pass-indexes" class="md-nav__link">
+    Two-pass indexes
   </a>
   
 </li>
@@ -968,6 +1009,26 @@
   <a href="#faidx" class="md-nav__link">
     faidx
   </a>
+  
+    <nav class="md-nav" aria-label="faidx">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fasta-examples" class="md-nav__link">
+    FASTA examples
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fastq-examples" class="md-nav__link">
+    FASTQ examples
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1070,13 +1131,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#common" class="md-nav__link">
-    common
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#split" class="md-nav__link">
     split
   </a>
@@ -1086,6 +1140,13 @@
         <li class="md-nav__item">
   <a href="#split2" class="md-nav__link">
     split2
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mergepe" class="md-nav__link">
+    mergepe
   </a>
   
 </li>
@@ -1202,6 +1263,13 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#version" class="md-nav__link">
+    version
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1221,6 +1289,12 @@
 
 
 <h1 id="usage-and-examples">Usage and Examples</h1>
+<p><strong><a href="https://bioinf.shenwei.me/seqkit/usage/">Try SeqKit in your browser</a>:</strong></p>
+<pre style="border: 2px solid var(--md-primary-fg-color); border-radius: 8px; background: rgba(0, 150, 136, 0.08); padding-right: 1em"><code class="language-bash" style="background: none"><span style="color: gray"># Find let-7 microRNA</span>
+$ <b style="color: var(--md-primary-fg-color)">seqkit</b> locate -p UGAGGUAGUAG hairpin.fa.gz | head</code></pre>
+
+<script src="https://sandbox.bio/embed.js" data-config="files/sandboxbio/index.json"></script>
+
 <h2 id="quick-guide">Quick Guide</h2>
 <ul>
 <li>Basic: <a href="#seq">seq</a>, <a href="#stats">stats</a>, <a href="#subseq">subseq</a>, <a href="#sliding">sliding</a>,
@@ -1230,7 +1304,7 @@
 <li>Searching: <a href="#grep">grep</a>, <a href="#locate">locate</a>, <a href="#amplicon">amplicon</a>, <a href="#fish">fish</a></li>
 <li>Set operation: <a href="#sample">sample</a>, <a href="#sample2">sample2</a>, <a href="#rmdup">rmdup</a>, <a href="#common">common</a>,
   <a href="#duplicate">duplicate</a>, <a href="#split">split</a>, <a href="#split2">split2</a>, <a href="#head">head</a>,
-  <a href="#head-genome">head-genome</a>, <a href="#range">range</a>, <a href="#pair">pair</a></li>
+  <a href="#head-genome">head-genome</a>, <a href="#range">range</a>, <a href="#mergepe">mergepe</a>, <a href="#pair">pair</a></li>
 <li>Edit: <a href="#concat">concat</a>, <a href="#replace">replace</a>, <a href="#restart">restart</a>, <a href="#mutate">mutate</a>,
   <a href="#rename">rename</a></li>
 <li>Ordering: <a href="#sort">sort</a>, <a href="#shuffle">shuffle</a></li>
@@ -1259,8 +1333,9 @@ famous C lib <a href="https://github.com/attractivechaos/klib/">klib</a> (<a hre
 <li><code>seqtk+pigz</code>: <code>seqtk</code> pipes data to the multithreaded <code>pigz</code> which uses 4 threads here.</li>
 </ul>
 <h3 id="input-and-output-files">Input and output files</h3>
-<p>Seqkit accepts input data from standard input (STDIN) and plain or gzip-compressed files.
-Read and decompression errors are reported with a non-zero exit status, except
+<p>SeqKit reads <strong>plain or compressed data</strong> from <strong>files and standard input (stdin)</strong>.
+<strong>Both ordinary gzip and BGZF (blocked gzip) inputs are supported</strong>.</p>
+<p>Read and decompression errors are reported with a non-zero exit status, except
 when explicitly skipping errors with <code>stats --skip-err</code>. Commands such as <code>head</code>
 stop after collecting the requested records and do not validate unread data.
 To check an entire compressed FASTA/Q input, use <code>seqkit stats input.fa.gz</code>
@@ -1276,8 +1351,9 @@ seqkit seq --infile-list &lt;(find -name "*.fq.gz" directory)
 An explicit <code>-</code> is retained when a file list is supplied; the list replaces the
 default stdin input only when there are no positional arguments.
 When <code>--infile-list -</code> reads the list from stdin, input data must come from files.</p>
-<p>Result are printed to standard ouput (STDOUT) by default, you can also specify the output file
-via the flag <code>-o/--out-file</code>. The file name extension <code>.gz</code> is automatically recognized.
+<p>SeqKit writes uncompressed data to standard output by default and with <code>-o -</code>.
+Use <code>-o/--out-file</code> to select compression by file extension. Shell redirection
+alone, such as <code>seqkit seq reads.fq &gt; copy.fq.gz</code>, leaves the data uncompressed.
 Main and auxiliary outputs, generated filenames, and indexes are checked for
 conflicts with inputs and other outputs, including symbolic and hard links.
 Auxiliary inputs such as pattern files and <code>--infile-list</code> files are also protected.
@@ -1289,17 +1365,26 @@ only; auxiliary inputs and output conflicts retain full checks.</p>
 
 seqkit grep -f IDs.txt read_1.fq.gz -o dir/read_1.fq.gz
 </code></pre>
-<p>Seqkit utilizes the <a href="https://github.com/klauspost/pgzip">pgzip</a> package to read and write gzip file,
-and the outputted gzip file would be slightly larger than files generated by GNU <code>gzip</code>.</p>
-<p><strong>Seqkit writes gzip files very fast, much faster than the multi-threaded <code>pigz</code>,
-so there's no need to pipe the result to <code>gzip</code>/<code>pigz</code></strong>.</p>
+<p><strong>Files ending in <code>.gz</code>, <code>.bgz</code>, or <code>.bgzf</code> use BGZF by default. Add the
+global option <code>--out-gzip</code> to write ordinary gzip to <code>.gz</code> files</strong>. This also
+applies to auxiliary outputs and files generated by <code>split</code>, <code>split2</code>, and
+<code>pair</code>. The <code>.bgz</code> and <code>.bgzf</code> suffixes select BGZF. Standard output stays
+uncompressed.</p>
+<pre><code>seqkit seq input.fq --out-gzip -o reads.fq.gz
+seqkit split2 -s 1000 -e .gz --out-gzip -O parts input.fq
+</code></pre>
+<p>Both formats default to compression level 5. Use <code>--compress-level</code> to
+select levels 0 to 9. For ordinary gzip, level -2 uses Huffman-only
+compression. Use <code>-j/--threads</code> to set the number of BGZF compression workers.
+BGZF supports parallel decompression and indexed access with <a href="#faidx"><code>faidx</code></a>
+for FASTA and FASTQ.</p>
+<pre><code>seqkit seq input.fq -o reads.fq.bgz
+seqkit faidx reads.fq.bgz read1:10-20
+</code></pre>
 <h3 id="sequence-formats-and-types">Sequence formats and types</h3>
-<p>SeqKit seamlessly support FASTA and FASTQ format.
-Sequence format is automatically detected.
-All subcommands except for <code>faidx</code> and <code>bam</code> can handle both formats.
-And only when some commands (<code>subseq</code>, <code>split</code>, <code>sort</code> and <code>shuffle</code>)
-which utilise FASTA index to improve perfrmance for large files in two pass mode
-(by flag <code>--two-pass</code>), only FASTA format is supported.</p>
+<p>SeqKit detects FASTA and FASTQ from the input. <code>faidx</code> accepts either format.
+<code>bam</code> reads BAM files.
+The <a href="#two-pass-indexes">two-pass mode</a> of <code>sort</code>, <code>shuffle</code> and <code>split</code> supports both FASTA and FASTQ.</p>
 <p>Sequence type (DNA/RNA/Protein) is automatically detected by leading subsequences
 of the first sequences in file or STDIN. The length of the leading subsequences
 is configurable by global flag <code>--alphabet-guess-seq-length</code> with default value
@@ -1343,19 +1428,136 @@ e.g. <code>&gt;gi|110645304|ref|NC_002516.2| Pseudomona</code>, the ID is <code>
 In this case, we could set sequence ID parsing regular expression by global flag
 <code>--id-regexp "\|([^\|]+)\| "</code> or just use flag <code>--id-ncbi</code>. If you want
 the <code>gi</code> number, then use <code>--id-regexp "^gi\|([^\|]+)\|"</code>.</p>
-<h3 id="fasta-index">FASTA index</h3>
-<p><code>subseq</code> uses a FASTA index for plain FASTA input. Two-pass <code>sort</code>, <code>shuffle</code>,
-and <code>split</code> also use an index, decompressing <code>.gz</code>, <code>.xz</code>, <code>.zst</code>, <code>.bz2</code>, and
-<code>.lz4</code> FASTA inputs into temporary files first. <code>subseq</code> streams compressed inputs.</p>
-<p>FASTA index paths (<code>.fai</code> and <code>.seqkit.fai</code>) must refer to regular files.
-Index updates reject directories, and output files cannot overwrite an index in use.</p>
-<p>ATTENTION: the <code>.seqkit.fai</code> file created by SeqKit is a little different from <code>.fai</code> file
-created by <code>samtools</code>. SeqKit uses full sequence head instead of just ID as key.</p>
+<p><a id="fasta-index"></a><a id="fastq-index"></a></p>
+<h3 id="fasta-and-fastq-indexes">FASTA and FASTQ indexes</h3>
+<p><a href="#faidx"><code>faidx</code></a> indexes plain and BGZF-compressed files. <strong>FASTA defaults
+to <code>.fai</code> and FASTQ to <code>.fai.bin</code></strong>, regardless of which indexes already exist.
+Use the same flags when building and querying an index.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Index</th>
+<th style="text-align: left;">FASTA</th>
+<th style="text-align: left;">FASTQ</th>
+<th style="text-align: left;">How it works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>.fai</code></td>
+<td style="text-align: left;">Default or <code>--fai</code></td>
+<td style="text-align: left;"><code>--fai</code></td>
+<td style="text-align: left;">Loads IDs into memory and reads only the requested spans.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.fai.bin</code></td>
+<td style="text-align: left;"><code>--compact</code></td>
+<td style="text-align: left;">Default or <code>--compact</code></td>
+<td style="text-align: left;">Looks up literal, case-sensitive IDs on disk and reads each matching record in full.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.seqkit.fai</code></td>
+<td style="text-align: left;"><code>-f</code></td>
+<td style="text-align: left;"><code>-f</code> or custom ID parsing</td>
+<td style="text-align: left;">Uses full headers as keys in a separate text index.</td>
+</tr>
+</tbody>
+</table>
+<p>Choose <strong><code>.fai</code></strong> for short regions of long sequences. With default ID parsing,
+it is compatible with <code>samtools faidx</code> (FASTA) and <code>samtools fqidx</code> (FASTQ).
+Both text indexes use <code>.gzi</code> for BGZF. SeqKit can rebuild a missing <code>.gzi</code>.
+The flags <code>-i</code> and <code>-r</code> select a text index, as does custom ID parsing.</p>
+<p>Choose <strong><code>.fai.bin</code></strong> for large collections of short records. It stores byte
+offsets for plain files and virtual offsets for BGZF, so it needs no <code>.gzi</code>.
+Each uncompressed record, including the header and line breaks, must be
+smaller than 4 GiB. FASTA and FASTQ share the compact layout with distinct
+file signatures. SeqKit leaves existing <code>.fqi</code> files untouched.</p>
+<pre><code>seqkit faidx genome.fa.gz chr1:100001-100100
+seqkit faidx --compact contigs.fa.gz -l IDs.txt
+seqkit faidx reads.fq.gz -l IDs.txt
+seqkit faidx --fai reads.fq.gz read1:21-100
+</code></pre>
+<p><strong>Input requirements</strong></p>
+<ul>
+<li>FASTA records may have a header and no bases.</li>
+<li>FASTQ reads must be nonempty and have one quality score per base.
+  For multiline reads, sequence and quality lines must wrap at the same
+  width within each read. The last line may be shorter.</li>
+</ul>
+<p>For ordinary gzip, convert to BGZF first. The first command preserves the
+decompressed bytes. The second reformats records and may change FASTA
+wrapping, discard leading FASTA comments or unwrap FASTQ reads.</p>
+<pre><code>gzip -dc input.gz | bgzip -c &gt; output.gz
+seqkit seq input.gz -o output.bgz
+</code></pre>
+<p>After editing or recompressing the input, rebuild each index with <code>-U</code> and
+the original selection flags. Stale text indexes can silently return incorrect
+bases or quality scores. See <a href="#faidx"><code>faidx</code></a> for compact index checks and
+duplicate ID handling. Index paths must refer to regular files. Indexed
+commands protect the input's <code>.fai</code>, <code>.fai.bin</code>, <code>.seqkit.fai</code>, <code>.gzi</code> and
+<code>.fqi</code> paths from output overwrites, even when using a different index.</p>
+<p>For <code>--chr</code>, BED or GTF queries, <code>subseq</code> reads intervals and flanks directly
+from plain or BGZF FASTA. The BAM toolbox's <code>AlnContext</code> also accepts either
+reference format. Both use <code>.seqkit.fai</code> and, for BGZF, <code>.gzi</code>.
+<code>subseq</code> streams ordinary gzip FASTA. Convert it to BGZF before using it
+as a BAM reference.</p>
+<h3 id="two-pass-indexes">Two-pass indexes</h3>
+<p>Use <code>-2/--two-pass</code> with one input file for <code>sort</code>, <code>shuffle</code> or <code>split</code>.
+The commands retain record names, lengths and input order, then retrieve
+the requested records with their quality scores. They use a full-header
+<code>.seqkit.fai</code> (five columns for FASTA, six for FASTQ) and a <code>.gzi</code> for BGZF.
+You can also build these indexes with <code>faidx -f</code>. Compact
+<code>.fai.bin</code> indexes are for literal ID queries. These commands ignore them.</p>
+<p>Two-pass output reads long sequences and their quality scores in chunks.
+For chromosome-sized records, <code>sort -2 -l</code> uses lengths from the index and
+streams the sorted output. Sorting by sequence with <code>sort -2 -s</code> also stores
+the prefixes selected by <code>-L</code>. Setting <code>-L 0</code> keeps entire sequences in memory.</p>
+<p>Full headers must be unique. Sorting by ID also requires unique IDs.
+Indexed FASTQ requires nonempty reads and matching sequence and quality
+line widths within each read. Use <code>-U</code> after editing or recompressing a file.
+Standard input, ordinary gzip, xz, zstd, bzip2 and LZ4 use a temporary
+uncompressed file and its index. SeqKit removes both on completion or error.
+Use <code>-k</code> to keep them. Both temporary files use owner-only permissions
+on Unix. The default temporary
+directory for <code>shuffle</code> is the system temporary directory. Use <code>--tmp-dir</code>
+to change it. <code>sort</code> and <code>split</code> use the input directory when possible,
+falling back to the system temporary directory for stdin or input in
+the working directory.</p>
+<table>
+<thead>
+<tr>
+<th><code>--bgzf-mode</code></th>
+<th>How it reads BGZF</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>direct</code></td>
+<td>Read indexed blocks on demand.</td>
+<td>Sequential output, the default for <code>split -s</code> and <code>split -p</code>.</td>
+</tr>
+<tr>
+<td><code>cache</code></td>
+<td>Keep up to 32 MiB of decoded blocks in memory.</td>
+<td>Repeated access to nearby records, the default for <code>sort</code>, <code>shuffle</code>, <code>split -i</code> and <code>split -r</code>.</td>
+</tr>
+<tr>
+<td><code>temp</code></td>
+<td>Decompress to a temporary file and index the copy.</td>
+<td>Random access across many more blocks than fit in the cache, if temporary space is available.</td>
+</tr>
+</tbody>
+</table>
+<pre><code>seqkit sort -2 reads.fq.gz -o sorted.fq.gz
+seqkit shuffle -2 --bgzf-mode temp --tmp-dir /tmp reads.fq.gz -o shuffled.fq.gz
+seqkit split -2 -p 4 reads.fq.gz
+</code></pre>
 <h3 id="parallelization-of-cpu-intensive-jobs">Parallelization of CPU intensive jobs</h3>
 <p>The validation of sequences bases and complement process of sequences
 are parallelized for large sequences.</p>
 <p>Parsing of line-based files, including BED/GFF file and ID list file are also parallelized.</p>
-<p>The <code>pgzip</code> package reads and write gzip files in parallel.</p>
+<p>SeqKit compresses and decompresses BGZF blocks in parallel.</p>
 <p>The Parallelization is implemented by multiple goroutines in golang
  which are similar to but much
 lighter weight than threads. The concurrency number is configurable with global
@@ -1371,14 +1573,16 @@ performance bottleneck, and using more threads will not increase the speed</stro
 <li><code>amplicon -s -m</code></li>
 </ul>
 <h3 id="memory-occupation">Memory occupation</h3>
-<p>Most of the subcommands do not read whole FASTA/Q records in to memory,
-including <code>stat</code>, <code>fq2fa</code>, <code>fx2tab</code>, <code>tab2fx</code>, <code>grep</code>, <code>locate</code>, <code>replace</code>,
- <code>seq</code>, <code>sliding</code>, <code>subseq</code>.</p>
-<p>Note that when using <code>subseq --gtf | --bed</code>, if the GTF/BED files are too
-big, the memory usage will increase.
-You could use <code>--chr</code> to specify chromesomes and <code>--feature</code> to limit features.</p>
+<p>Most commands process one record at a time. For example, <code>seq</code> holds the
+current record in memory and wraps output directly, without building a
+second copy of the wrapped sequence or quality string.</p>
+<p>With a text index, <code>faidx</code> and indexed <code>subseq</code> queries stream long forward
+intervals in chunks. Reverse complements need the selected interval in
+memory. Compact <code>faidx</code> queries decode each matching record in full.
+Large BED or GTF files also increase memory use. Use <code>--chr</code> to select
+chromosomes and <code>--feature</code> to limit GTF features.</p>
 <p>For number-based sampling, <code>sample -2</code> and <code>sample2 -2</code> avoid keeping all records
-in memory. Two-pass <code>split</code>, <code>shuffle</code>, and <code>sort</code> use a FASTA index to reduce
+in memory. Two-pass <code>split</code>, <code>shuffle</code>, and <code>sort</code> use a full-header FASTA/Q index to reduce
 memory use.</p>
 <p>Parallel mismatch searches with <code>grep</code>, <code>locate</code>, and <code>amplicon</code> preserve input
 order and limit pending results. With <code>-I</code>, consecutive completed results are
@@ -1401,15 +1605,13 @@ Source code: https://github.com/shenwei356/seqkit
 Please cite: https://doi.org/10.1002/imt2.191
 
 
-Seqkit utilizes the pgzip (https://github.com/klauspost/pgzip) package to
-read and write gzip file, and the outputted gzip file would be slightly
-larger than files generated by GNU gzip.
+SeqKit reads both ordinary gzip and BGZF (blocked gzip). Files ending in
+.gz, .bgz, or .bgzf use BGZF by default, including files generated by split
+and pair. Use --out-gzip for ordinary gzip in .gz files. The .bgz and .bgzf
+suffixes always select BGZF. Standard gzip tools can read both formats.
 
-Seqkit writes gzip files very fast, much faster than the multi-threaded pigz,
-therefore there's no need to pipe the result to gzip/pigz.
-
-Seqkit also supports reading and writing xz (.xz) and zstd (.zst) formats since v2.2.0.
-Bzip2 format is supported since v2.4.0.
+Standard output stays uncompressed by these compression options.
+SeqKit also supports xz (.xz), zstd (.zst), bzip2 (.bz2), and LZ4 (.lz4).
 
 Stdin (-) may only be consumed once, including sequence inputs, --infile-list,
 and auxiliary inputs that support stdin (e.g., patterns, queries, or key-value
@@ -1433,7 +1635,9 @@ checked against that type. Set --seq-type to override automatic detection.
 
 Compression level:
   format   range   default  comment
-  gzip     1-9     5        https://github.com/klauspost/pgzip sets 5 as the default value.
+  BGZF     0-9     5        .gz, .bgz, .bgzf. Set compression workers with -j/--threads.
+  gzip    -2 to 9  5        .gz with --out-gzip. Level -2 uses Huffman-only compression.
+  LZ4      0-9     5        level 0 selects fast compression.
   xz       NA      NA       https://github.com/ulikunitz/xz does not support.
   zstd     1-4     2        roughly equals to zstd 1, 3, 7, 11, respectively.
   bzip     1-9     6        https://github.com/dsnet/compress
@@ -1442,7 +1646,7 @@ Usage:
   seqkit [command]
 
 Commands for Basic Operation:
-  faidx           create the FASTA index file and extract subsequences
+  faidx           index FASTA/Q files and extract sequences or regions
   scat            real time recursive concatenation and streaming of fastx files
   seq             transform sequences (extract ID, filter by length, remove gaps, reverse complement...)
   sliding         extract subsequences in sliding windows
@@ -1469,12 +1673,13 @@ Commands for Set Operation:
   duplicate       duplicate sequences N times
   head            print the first N FASTA/Q records, or leading records whose total length &gt;= L
   head-genome     print sequences of the first genome with common prefixes in name
+  mergepe         interleave paired-end reads from two FASTA/Q files
   pair            match up paired-end reads from two FASTA/Q files
   range           print FASTA/Q records in a range (start:end)
   rmdup           remove duplicated sequences by ID/name/sequence
   sample          sample sequences by number or proportion
   sample2         sample sequences by number or proportion (version 2)
-  split           split sequences into files by id/seq region/size/parts (mainly for FASTA)
+  split           split FASTA/Q by ID, region, size or number of parts
   split2          split sequences into files by size/parts (FASTA, PE/SE FASTQ)
 
 Commands for Edit:
@@ -1498,14 +1703,14 @@ Commands for Miscellaneous:
 
 Additional Commands:
   genautocomplete generate shell autocompletion script (bash|zsh|fish|powershell)
-  version         print version information and check for update
+  version         print version information and check for updates
 
 Flags:
       --alphabet-guess-seq-length int   length of sequence prefix of the first FASTA record based on
                                         which seqkit guesses the sequence type (0 for whole seq)
                                         (default 10000)
-      --compress-level int              compression level for gzip, zstd, xz and bzip2. type &quot;seqkit -h&quot;
-                                        for the range and default value for each format (default -1)
+      --compress-level int              compression level for BGZF, gzip, LZ4, zstd and bzip2. See
+                                        &quot;seqkit -h&quot; for ranges and defaults (default -1)
   -h, --help                            help for seqkit
       --id-ncbi                         FASTA head is NCBI-style, e.g. &gt;gi|110645304|ref|NC_002516.2|
                                         Pseud...
@@ -1513,7 +1718,9 @@ Flags:
   -X, --infile-list string              file of input files list (one file per line), if given, they are
                                         appended to files from cli arguments
   -w, --line-width int                  line width when outputting FASTA format (0 for no wrap) (default 60)
-  -o, --out-file string                 out file (&quot;-&quot; for stdout, suffix .gz for gzipped out) (default &quot;-&quot;)
+  -o, --out-file string                 output file (&quot;-&quot; for stdout, .gz/.bgz/.bgzf use BGZF by default)
+                                        (default &quot;-&quot;)
+      --out-gzip                        write ordinary gzip to .gz output files
       --quiet                           be quiet and do not show extra information
   -t, --seq-type string                 sequence type (dna|rna|protein|unlimit|auto) (for auto, it
                                         automatically detect by the first sequence) (default &quot;auto&quot;)
@@ -1524,6 +1731,9 @@ Flags:
 Use &quot;seqkit [command] --help&quot; for more information about a command.
 </code></pre>
 <h3 id="datasets">Datasets</h3>
+<p>Most examples use files from the repository's <code>tests/</code> directory. Run those
+examples there when the input filenames are given without <code>tests/</code>. When an
+example uses a path starting with <code>tests/</code>, run it from the repository root.</p>
 <p>Datasets from <a href="ftp://mirbase.org/pub/mirbase/21/">The miRBase Sequence Database -- Release 21</a></p>
 <ul>
 <li><a href="ftp://mirbase.org/pub/mirbase/21/hairpin.fa.gz"><code>hairpin.fa.gz</code></a></li>
@@ -1534,7 +1744,7 @@ Use &quot;seqkit [command] --help&quot; for more information about a command.
 (For <code>seqkit subseq</code>)</p>
 <ul>
 <li><a href="ftp://ftp.ensembl.org/pub/release-84/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna_sm.primary_assembly.fa.gz"><code>Homo_sapiens.GRCh38.dna_sm.primary_assembly.fa.gz</code></a></li>
-<li><a href="ftp://ftp.ensembl.org/pub/release-84/gtf/homo_sapiens/Homo_sapiens.GRCh38.84.gtf.gz"><code>Homo_sapiens.GRCh38.84.gtf.gz</code></a></li>
+<li><a href="https://ftp.ensembl.org/pub/release-84/gtf/homo_sapiens/Homo_sapiens.GRCh38.84.gtf.gz"><code>Homo_sapiens.GRCh38.84.gtf.gz</code></a></li>
 <li><code>Homo_sapiens.GRCh38.84.bed.gz</code> is converted from <code>Homo_sapiens.GRCh38.84.gtf.gz</code>
 by <a href="http://bedops.readthedocs.org/en/latest/content/reference/file-management/conversion/gtf2bed.html?highlight=gtf2bed"><code>gtf2bed</code></a>
 with the command<pre><code>zcat Homo_sapiens.GRCh38.84.gtf.gz \
@@ -1546,7 +1756,8 @@ with the command<pre><code>zcat Homo_sapiens.GRCh38.84.gtf.gz \
 <p>Only DNA and gtf/bed data of Chr1 were used:</p>
 <ul>
 <li>
-<p><code>chr1.fa.gz</code></p>
+<p>Download the <a href="https://ftp.ensembl.org/pub/release-84/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna_sm.chromosome.1.fa.gz">chromosome 1 FASTA</a> as <code>chr1.fa.gz</code>,
+  or extract it from the primary assembly:</p>
 <pre><code>seqkit grep -p 1 Homo_sapiens.GRCh38.dna_sm.primary_assembly.fa.gz -o chr1.fa.gz
 </code></pre>
 </li>
@@ -1626,11 +1837,11 @@ Flags:
 UACACUGUGGAUCCGGUGAGGUAGUAGGUUGUAUAGUUUGGAAUAUUACCACCGGUGAAC
 UAUGCAAUUUUCUACCUUACCGGAGACAGAACUCUUCGA
 
-$ seqkit seq reads_1.fq.gz
-@HWI-D00523:240:HF3WGBCXX:1:1101:2574:2226 1:N:0:CTGTAG
-TGAGGAATATTGGTCAATGGGCGCGAGCCTGAACCAGCCAAGTAGCGTGAAGGATGACTGCCCTACGGG
+$ seqkit seq reads_1.fq.gz -i | seqkit head -n 1
+@HWI-D00523:240:HF3WGBCXX:1:1101:2574:2226
+TGAGGAATATTGGTCAATGGGCGCGAGCCTGAACCAGCCAAGTAGCGTGAAGGATGACTGCCCTACGGGTTGTAAACTTCTTTTATAAAGGAATAAAGTGAGGCACGTGTGCCTTTTTGTATGTACTTTATGAATAAGGATCGGCTAACTCCGTGCCAGCAGCCGCGGTAATACGGAGGATCCGAGCGTTATCCGGATTTATTGGGTTTAAAGGGTGCGCAGGCGGT
 +
-HIHIIIIIHIIHGHHIHHIIIIIIIIIIIIIIIHHIIIIIHHIHIIIIIGIHIIIIHHHHHHGHIHIII
+HIHIIIIIHIIHGHHIHHIIIIIIIIIIIIIIIHHIIIIIHHIHIIIIIGIHIIIIHHHHHHGHIHIIIIIIIIIIIGHIIIIIGHIIIIHIIHIHHIIIIHIHHIIIIIIIGIIIIIIIHIIIIIGHIIIIHIIIH?DGHEEGHIIIIIIIIIIIHIIHIIIHHIIHIHHIHCHHIIHGIHHHHHHH&lt;GG?B@EHDE-BEHHHII5B@GHHF?CGEHHHDHIHIIH
 </code></pre>
 </li>
 <li>
@@ -1667,7 +1878,7 @@ file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
   But this only take effect on subcommands <code>seq</code> and <code>locate</code>.</p>
 <pre><code>$ echo -e "&gt;seq\nabcdefghijklmnpqrstvwyz" | seqkit seq -t dna
 [INFO] when flag -t (--seq-type) given, flag -v (--validate-seq) is automatically switched on
-[ERRO] error when parsing seq: seq (invalid DNAredundant letter: e)
+[ERRO] seq: invalid DNAredundant letter: e
 </code></pre>
 </li>
 </ul>
@@ -1744,11 +1955,11 @@ file  format  type  num_seqs    sum_len  min_len  avg_len  max_len
 
 $ cat hairpin.fa | seqkit seq -m 100 | seqkit stats
 file  format  type  num_seqs    sum_len  min_len  avg_len  max_len
--     FASTA   RNA     10,975  1,565,486      100    142.6    2,354
+-     FASTA   RNA     10,975  1,565,486      100      143    2,354
 
 $ cat hairpin.fa | seqkit seq -m 100 -M 1000 | seqkit stats
 file  format  type  num_seqs    sum_len  min_len  avg_len  max_len
--     FASTA   RNA     10,972  1,560,270      100    142.2      938
+-     FASTA   RNA     10,972  1,560,270      100      142      938
 </code></pre>
 </li>
 <li>
@@ -1775,25 +1986,23 @@ CCAAGGTT
 get subsequences by region/gtf/bed, including flanking sequences.
 
 Attention:
-  1. When extracting with BED/GTF from plain text FASTA files, the order of output sequences
-     are random. To keep the order, just compress the FASTA file (input.fasta) and use the
-     compressed one (input.fasta.gz) as the input.
+  1. BED/GTF queries visit records in input order. Plain and BGZF FASTA
+     use .seqkit.fai for direct region reads, plus .gzi for BGZF.
+     FASTQ and ordinary gzip inputs are streamed.
   2. Use &quot;seqkit grep&quot; for extracting subsets of sequences.
      &quot;seqtk subseq seqs.fasta id.txt&quot; equals to
      &quot;seqkit grep -f id.txt seqs.fasta&quot;
   3. With -r and no --chr, sequences are read in input order without loading or
      creating an index, unless -U/--update-faidx is given.
-   4. BED coordinates must be non-negative; GTF coordinates must be positive.
+  4. BED coordinates must be non-negative and GTF coordinates positive.
       Flanking regions are clipped to sequence boundaries. A missing flank
       produces an empty sequence.
-   5. With -r, coordinate suffixes are added only with -R, including with --chr.
+  5. With -r, coordinate suffixes are added only with -R, including with --chr.
       Rebuild older ID-only .seqkit.fai indexes with -U to retain full headers.
-   6. --seq-type applies to both indexed and streamed input, including reverse
+  6. --seq-type applies to both indexed and streamed input, including reverse
       complements.
 
-Recommendation:
-  1. Use plain FASTA file, so seqkit could utilize FASTA index.
-  2. The flag -U/--update-faidx is recommended to ensure the .fai file matches the FASTA file.
+Use -U to rebuild indexes after editing or recompressing the input.
 
 The definition of region is 1-based and with some custom design.
 
@@ -1817,8 +2026,7 @@ Usage:
 
 Flags:
       --bed string        by tab-delimited BED file
-      --chr strings       select limited sequence with sequence IDs when using --gtf or --bed (multiple
-                          value supported, case ignored)
+      --chr strings       select sequence IDs (repeatable, case ignored for --gtf and --bed)
   -d, --down-stream int   down stream length
       --feature strings   select limited feature types (multiple value supported, case ignored, only
                           works with GTF)
@@ -1830,11 +2038,13 @@ Flags:
                           cutting first 12 bases. type &quot;seqkit subseq -h&quot; for more examples
   -R, --region-coord      append coordinates to sequence ID for -r/--region
   -u, --up-stream int     up stream length
-  -U, --update-faidx      update the fasta index file if it exists. Use this if you are not sure whether
-                          the fasta file changed
+  -U, --update-faidx      rebuild the plain or BGZF FASTA index
 </code></pre>
 <p>Examples</p>
-<p><strong><em>Recommendation: use plain FASTA file, so seqkit could utilize FASTA index.</em></strong></p>
+<p>For sparse queries, index the plain or BGZF FASTA once and reuse it.</p>
+<pre><code>seqkit subseq --chr chr1 -r 100001:100100 genome.fa.gz
+seqkit subseq --bed regions.bed genome.fa.gz
+</code></pre>
 <ol>
 <li>
 <p>First 12 bases</p>
@@ -1853,46 +2063,39 @@ Flags:
 </li>
 <li>
 <p>Get subsequence by GTF file</p>
-<pre><code>$ cat t.fa
-&gt;seq
-actgACTGactgn
-
-$ cat t.gtf
-seq     test    CDS     5       8       .       .       .       gene_id "A"; transcript_id "";
-seq     test    CDS     5       8       .       -       .       gene_id "B"; transcript_id "";
+<pre><code>$ printf '&gt;seq\nactgACTGactgn\n' &gt; t.fa
+$ printf 'seq\ttest\tCDS\t5\t8\t.\t.\t.\tgene_id "A"; transcript_id "";\n' &gt; t.gtf
+$ printf 'seq\ttest\tCDS\t5\t8\t.\t-\t.\tgene_id "B"; transcript_id "";\n' &gt;&gt; t.gtf
 
 $ seqkit subseq --gtf t.gtf t.fa
-&gt;seq_5:8:. A
+&gt;seq_5-8:. A
 ACTG
-&gt;seq_5:8:- B
+&gt;seq_5-8:- B
 CAGT
 </code></pre>
-<p>Human genome example:</p>
-<p><strong><em>AVOID loading all data from Homo_sapiens.GRCh38.84.gtf.gz,
-the uncompressed data are so big and may exhaust your RAM.</em></strong></p>
-<p>We could specify chromesomes and features.</p>
-<pre><code>$ seqkit subseq --gtf Homo_sapiens.GRCh38.84.gtf.gz --chr 1 --feature cds  hsa.fa &gt; chr1.gtf.cds.fa
-
+<p>For the chromosome 1 files from <a href="#datasets">Datasets</a>, select only CDS
+features to reduce annotation memory use:</p>
+<pre><code>$ seqkit subseq --gtf chr1.gtf.gz --chr 1 --feature CDS chr1.fa.gz -o chr1.gtf.cds.fa
 $ seqkit stats chr1.gtf.cds.fa
 file             format  type  num_seqs    sum_len  min_len  avg_len  max_len
-chr1.gtf.cds.fa  FASTA   DNA     65,012  9,842,274        1    151.4   12,045
+chr1.gtf.cds.fa  FASTA   DNA     65,012  9,842,274        1      151   12,045
 </code></pre>
 </li>
 <li>
 <p>Get CDS and 3bp up-stream sequences</p>
 <pre><code>$ seqkit subseq --gtf t.gtf t.fa -u 3
-&gt;seq_5:8:._us:3 A
+&gt;seq_5-8:._us:3 A
 ctgACTG
-&gt;seq_5:8:-_us:3 B
+&gt;seq_5-8:-_us:3 B
 agtCAGT
 </code></pre>
 </li>
 <li>
 <p>Get 3bp up-stream sequences of CDS, not including CDS</p>
 <pre><code>$ seqkit subseq --gtf t.gtf t.fa -u 3 -f
-&gt;seq_5:8:._usf:3 A
+&gt;seq_5-8:._usf:3 A
 ctg
-&gt;seq_5:8:-_usf:3 B
+&gt;seq_5-8:-_usf:3 B
 agt
 </code></pre>
 </li>
@@ -1900,21 +2103,20 @@ agt
 <p>Get subsequences by BED file.</p>
 <p>BED metadata lines beginning with <code>track</code> or <code>browser</code> followed by a space
 or tab are skipped. Reference IDs such as <code>track1</code> and <code>browser1</code> are retained.</p>
-<p><strong><em>AVOID loading all data from Homo_sapiens.GRCh38.84.gtf.gz,
-the uncompressed data are so big and may exhaust your RAM.</em></strong></p>
-<pre><code>$ seqkit subseq --bed Homo_sapiens.GRCh38.84.bed.gz --chr 1 hsa.fa \
-    &gt;  chr1.bed.gz.fa
+<p>Use the chromosome 1 files from <a href="#datasets">Datasets</a>.</p>
+<pre><code>$ seqkit subseq --bed chr1.bed.gz --chr 1 chr1.fa.gz -o chr1.bed.fa.gz
 </code></pre>
-<p>We may need to remove duplicated sequences</p>
-<pre><code>$ seqkit subseq --bed Homo_sapiens.GRCh38.84.bed.gz --chr 1 hsa.fa \
-    | seqkit rmdup &gt; chr1.bed.rmdup.fa
-[INFO] 141060 duplicated records removed
+<p>To keep one record per sequence ID:</p>
+<pre><code>$ seqkit rmdup chr1.bed.fa.gz -o chr1.bed.rmdup.fa.gz
+$ seqkit stats --quiet chr1.bed.fa.gz chr1.bed.rmdup.fa.gz
+file                  format  type  num_seqs      sum_len  min_len  avg_len    max_len
+chr1.bed.fa.gz        FASTA   DNA    231,974  716,686,044        1    3,090  1,551,957
+chr1.bed.rmdup.fa.gz  FASTA   DNA     90,914  586,924,922        1    6,456  1,551,957
 </code></pre>
-<p>Summary:</p>
-<pre><code>$ seqkit stats chr1.gz.*.gz
-file               seq_format   seq_type   num_seqs   min_len   avg_len     max_len
-chr1.gz.fa         FASTA        DNA         231,974         1   3,089.5   1,551,957
-chr1.gz.rmdup.fa   FASTA        DNA          90,914         1   6,455.8   1,551,957
+<p>You can also try BED extraction with the small FASTA file above:</p>
+<pre><code>$ printf 'seq\t4\t8\n' &gt; t.bed
+$ seqkit subseq --bed t.bed t.fa | seqkit seq -s
+ACTG
 </code></pre>
 </li>
 </ol>
@@ -1958,9 +2160,9 @@ TacgtN
 ACGTac
 &gt;seq_sliding:4-9
 TacgtN
-&gt;seq_sliding:7-12
+&gt;seq_sliding:7-10
 gtNN
-&gt;seq_sliding:10-15
+&gt;seq_sliding:10-10
 N
 </code></pre>
 </li>
@@ -2008,7 +2210,7 @@ Columns:
   4.  num_seqs  number of sequences
   5.  sum_len   number of bases or residues       , with gaps or spaces counted
   6.  min_len   minimal sequence length           , with gaps or spaces counted
-  7.  avg_len   average sequence length           , with gaps or spaces counted
+  7.  avg_len   average sequence length rounded to the nearest integer
   8.  max_len   maximal sequence length           , with gaps or spaces counted
   9.  Q1        first quartile of sequence length , with gaps or spaces counted
   10. Q2        median of sequence length         , with gaps or spaces counted
@@ -2063,49 +2265,50 @@ Flags:
   -i, --stdin-label string   label for replacing default &quot;-&quot; for stdin (default &quot;-&quot;)
   -T, --tabular              output in machine-friendly tabular format
 </code></pre>
-<p>Eexamples</p>
+<p>Examples</p>
 <ol>
 <li>
 <p>General use</p>
-<pre><code>$ seqkit stats *.f{a,q}.gz
-file           format  type  num_seqs    sum_len  min_len  avg_len  max_len
-hairpin.fa.gz  FASTA   RNA     28,645  2,949,871       39      103    2,354
-mature.fa.gz   FASTA   RNA     35,828    781,222       15     21.8       34
-reads_1.fq.gz  FASTQ   DNA      2,500    567,516      226      227      229
-reads_2.fq.gz  FASTQ   DNA      2,500    560,002      223      224      225
+<pre><code>$ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz
+file               format  type  num_seqs    sum_len  min_len  avg_len  max_len
+hairpin.fa.gz      FASTA   RNA     28,645  2,949,871       39      103    2,354
+mature.fa.gz       FASTA   RNA     35,828    781,222       15       22       34
+Illimina1.8.fq.gz  FASTQ   DNA     10,000  1,500,000      150      150      150
+reads_1.fq.gz      FASTQ   DNA      2,500    567,516      226      227      229
+reads_2.fq.gz      FASTQ   DNA      2,500    560,002      223      224      225
 </code></pre>
 </li>
 <li>
 <p>Machine-friendly tabular format</p>
-<pre><code>$ seqkit stats *.f{a,q}.gz -T
-file    format  type    num_seqs        sum_len min_len avg_len max_len
-hairpin.fa.gz   FASTA   RNA     28645   2949871 39      103.0   2354
-mature.fa.gz    FASTA   RNA     35828   781222  15      21.8    34
-Illimina1.8.fq.gz       FASTQ   DNA     10000   1500000 150     150.0   150
-reads_1.fq.gz   FASTQ   DNA     2500    567516  226     227.0   229
-reads_2.fq.gz   FASTQ   DNA     2500    560002  223     224.0   225
+<pre><code>$ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz -T
+file    format  type    num_seqs    sum_len min_len avg_len max_len
+hairpin.fa.gz   FASTA   RNA 28645   2949871 39  103 2354
+mature.fa.gz    FASTA   RNA 35828   781222  15  22  34
+Illimina1.8.fq.gz   FASTQ   DNA 10000   1500000 150 150 150
+reads_1.fq.gz   FASTQ   DNA 2500    567516  226 227 229
+reads_2.fq.gz   FASTQ   DNA 2500    560002  223 224 225
 
 # So you can process the result with tools like csvtk: http://bioinf.shenwei.me/csvtk
 
-$ seqkit stats *.f{a,q}.gz -T | csvtk pretty -t
+$ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz -T | csvtk pretty -t
 file                format   type   num_seqs   sum_len   min_len   avg_len   max_len
 -----------------   ------   ----   --------   -------   -------   -------   -------
-hairpin.fa.gz       FASTA    RNA    28645      2949871   39        103.0     2354
-mature.fa.gz        FASTA    RNA    35828      781222    15        21.8      34
-Illimina1.8.fq.gz   FASTQ    DNA    10000      1500000   150       150.0     150
-reads_1.fq.gz       FASTQ    DNA    2500       567516    226       227.0     229
-reads_2.fq.gz       FASTQ    DNA    2500       560002    223       224.0     225
+hairpin.fa.gz       FASTA    RNA    28645      2949871   39        103       2354
+mature.fa.gz        FASTA    RNA    35828      781222    15        22        34
+Illimina1.8.fq.gz   FASTQ    DNA    10000      1500000   150       150       150
+reads_1.fq.gz       FASTQ    DNA    2500       567516    226       227       229
+reads_2.fq.gz       FASTQ    DNA    2500       560002    223       224       225
 
 # To markdown
 
-$ seqkit stats *.f{a,q}.gz -T | csvtk csv2md -t
-| file              | format | type | num_seqs | sum_len | min_len | avg_len | max_len |
-| :---------------- | :----- | :--- | :------- | :------ | :------ | :------ | :------ |
-| hairpin.fa.gz     | FASTA  | RNA  | 28645    | 2949871 | 39      | 103.0   | 2354    |
-| mature.fa.gz      | FASTA  | RNA  | 35828    | 781222  | 15      | 21.8    | 34      |
-| Illimina1.8.fq.gz | FASTQ  | DNA  | 10000    | 1500000 | 150     | 150.0   | 150     |
-| reads_1.fq.gz     | FASTQ  | DNA  | 2500     | 567516  | 226     | 227.0   | 229     |
-| reads_2.fq.gz     | FASTQ  | DNA  | 2500     | 560002  | 223     | 224.0   | 225     |
+$ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz -T | csvtk csv2md -t
+|file             |format|type|num_seqs|sum_len|min_len|avg_len|max_len|
+|:----------------|:-----|:---|:-------|:------|:------|:------|:------|
+|hairpin.fa.gz    |FASTA |RNA |28645   |2949871|39     |103    |2354   |
+|mature.fa.gz     |FASTA |RNA |35828   |781222 |15     |22     |34     |
+|Illimina1.8.fq.gz|FASTQ |DNA |10000   |1500000|150    |150    |150    |
+|reads_1.fq.gz    |FASTQ |DNA |2500    |567516 |226    |227    |229    |
+|reads_2.fq.gz    |FASTQ |DNA |2500    |560002 |223    |224    |225    |
 </code></pre>
 <table>
 <thead>
@@ -2128,7 +2331,7 @@ $ seqkit stats *.f{a,q}.gz -T | csvtk csv2md -t
 <td style="text-align: left;">28645</td>
 <td style="text-align: left;">2949871</td>
 <td style="text-align: left;">39</td>
-<td style="text-align: left;">103.0</td>
+<td style="text-align: left;">103</td>
 <td style="text-align: left;">2354</td>
 </tr>
 <tr>
@@ -2138,7 +2341,7 @@ $ seqkit stats *.f{a,q}.gz -T | csvtk csv2md -t
 <td style="text-align: left;">35828</td>
 <td style="text-align: left;">781222</td>
 <td style="text-align: left;">15</td>
-<td style="text-align: left;">21.8</td>
+<td style="text-align: left;">22</td>
 <td style="text-align: left;">34</td>
 </tr>
 <tr>
@@ -2148,7 +2351,7 @@ $ seqkit stats *.f{a,q}.gz -T | csvtk csv2md -t
 <td style="text-align: left;">10000</td>
 <td style="text-align: left;">1500000</td>
 <td style="text-align: left;">150</td>
-<td style="text-align: left;">150.0</td>
+<td style="text-align: left;">150</td>
 <td style="text-align: left;">150</td>
 </tr>
 <tr>
@@ -2158,7 +2361,7 @@ $ seqkit stats *.f{a,q}.gz -T | csvtk csv2md -t
 <td style="text-align: left;">2500</td>
 <td style="text-align: left;">567516</td>
 <td style="text-align: left;">226</td>
-<td style="text-align: left;">227.0</td>
+<td style="text-align: left;">227</td>
 <td style="text-align: left;">229</td>
 </tr>
 <tr>
@@ -2168,7 +2371,7 @@ $ seqkit stats *.f{a,q}.gz -T | csvtk csv2md -t
 <td style="text-align: left;">2500</td>
 <td style="text-align: left;">560002</td>
 <td style="text-align: left;">223</td>
-<td style="text-align: left;">224.0</td>
+<td style="text-align: left;">224</td>
 <td style="text-align: left;">225</td>
 </tr>
 </tbody>
@@ -2176,7 +2379,7 @@ $ seqkit stats *.f{a,q}.gz -T | csvtk csv2md -t
 </li>
 <li>
 <p><a href="https://docs.seqera.io/multiqc/modules/seqkit">MultiQC</a> report</p>
-<pre><code>$ seqkit stats --all --tabular *.fastq.gz &gt; seqkit_stats.tsv
+<pre><code>$ seqkit stats --all --tabular reads_{1,2}.fq.gz &gt; seqkit_stats.tsv
 $ multiqc .
 </code></pre>
 <p>MultiQC's SeqKit module reads the tabular output. Use <code>--all</code> to include
@@ -2184,40 +2387,29 @@ quality, GC, and N50 statistics in the report.</p>
 </li>
 <li>
 <p>Extra information</p>
-<pre><code>$ seqkit stats *.f{a,q}.gz -a
+<pre><code>$ seqkit stats hairpin.fa.gz mature.fa.gz Illimina1.8.fq.gz reads_{1,2}.fq.gz -a
 file               format  type  num_seqs    sum_len  min_len  avg_len  max_len   Q1   Q2   Q3  sum_gap  N50  N50_num  Q20(%)  Q30(%)  AvgQual  GC(%)  sum_n
-hairpin.fa.gz      FASTA   RNA     28,645  2,949,871       39      103    2,354   76   91  111        0  101      380       0       0        0  45.77    255
-mature.fa.gz       FASTA   RNA     35,828    781,222       15     21.8       34   21   22   22        0   22       12       0       0        0   47.6      0
-Illimina1.8.fq.gz  FASTQ   DNA     10,000  1,500,000      150      150      150  150  150  150        0  150        1   96.16   89.71    24.82  49.91     38
-nanopore.fq.gz     FASTQ   DNA      4,000  1,798,723      153    449.7    6,006  271  318  391        0  395      585   40.79   12.63     9.48  46.66      0
-reads_1.fq.gz      FASTQ   DNA      2,500    567,516      226      227      229  227  227  227        0  227        3   91.24   86.62    15.45  53.63     44
-reads_2.fq.gz      FASTQ   DNA      2,500    560,002      223      224      225  224  224  224        0  224        2   91.06   87.66    14.62  54.77      2
+hairpin.fa.gz      FASTA   RNA     28,645  2,949,871       39      103    2,354   76   91  111        0  101   10,075       0       0        0  45.77    255
+mature.fa.gz       FASTA   RNA     35,828    781,222       15       22       34   21   22   22        0   22   17,144       0       0        0   47.6      0
+Illimina1.8.fq.gz  FASTQ   DNA     10,000  1,500,000      150      150      150  150  150  150        0  150    5,000   96.16   89.71    24.82  49.91     38
+reads_1.fq.gz      FASTQ   DNA      2,500    567,516      226      227      229  227  227  227        0  227    1,250   91.24   86.62    15.45  53.63     44
+reads_2.fq.gz      FASTQ   DNA      2,500    560,002      223      224      225  224  224  224        0  224    1,250   91.06   87.66    14.62  54.77      2
 </code></pre>
 </li>
 <li>
 <p><strong>Parallelize counting files, it's much faster for lots of small files, especially for files on SSD</strong></p>
-<pre><code>seqkit stats -j 10 refseq/virual/*.fna.gz
+<pre><code>seqkit stats -j 10 refseq/viral/*.fna.gz
 </code></pre>
 </li>
 <li>
 <p>Skip error</p>
-<pre><code>$ seqkit stats tests/*
+<pre><code>$ seqkit stats --quiet tests/hairpin.fa.fai tests/hairpin.fa.gz
 [ERRO] tests/hairpin.fa.fai: fastx: invalid FASTA/Q format
 
-$ seqkit stats tests/* -e
+$ seqkit stats --quiet tests/hairpin.fa.fai tests/hairpin.fa.gz -e
 [WARN] tests/hairpin.fa.fai: fastx: invalid FASTA/Q format
-[WARN] tests/hairpin.fa.seqkit.fai: fastx: invalid FASTA/Q format
-[WARN] tests/miRNA.diff.gz: fastx: invalid FASTA/Q format
-[WARN] tests/test.sh: fastx: invalid FASTA/Q format
-file                     format  type  num_seqs    sum_len  min_len  avg_len  max_len
-tests/contigs.fa         FASTA   DNA          9         54        2        6       10
-tests/hairpin.fa         FASTA   RNA     28,645  2,949,871       39      103    2,354
-tests/Illimina1.5.fq     FASTQ   DNA          1        100      100      100      100
-tests/Illimina1.8.fq.gz  FASTQ   DNA     10,000  1,500,000      150      150      150
-tests/hairpin.fa.gz      FASTA   RNA     28,645  2,949,871       39      103    2,354
-tests/reads_1.fq.gz      FASTQ   DNA      2,500    567,516      226      227      229
-tests/mature.fa.gz       FASTA   RNA     35,828    781,222       15     21.8       34
-tests/reads_2.fq.gz      FASTQ   DNA      2,500    560,002      223      224      225
+file                 format  type  num_seqs    sum_len  min_len  avg_len  max_len
+tests/hairpin.fa.gz  FASTA   RNA     28,645  2,949,871       39      103    2,354
 </code></pre>
 </li>
 <li>
@@ -2304,26 +2496,26 @@ GGTAGGGAGTTGAGTAGCATGGGTATAGTATAGTGTCATGATGCCAGATTTTAAAAAAAT
 TTTTTTAAAATCTGGCATCATGACACTATACTATACCCATGCTACTCAACTCCCTACCAT
 
 # cat to one file
-$ cat virus-{A,B,C,D}.fasta &gt; virues.fasta
+$ cat virus-{A,B,C,D}.fasta &gt; example-viruses.fasta
 
 # shuffle and rename
 $ cat virus-{A,B,C,D}.fasta \
-    | seqkit shuffle \
-    | seqkit replace -p '.*' -r '{nr}' \
-    | tee virues.shuffled.fasta
+    | seqkit shuffle -s 23 --quiet \
+    | seqkit replace -p '.+' -r '{nr}' \
+    | tee example-viruses.shuffled.fasta
 &gt;1
-TTTTTTAAAATCTGGCATCATGACACTATACTATACCCATGCTACTCAACTCCCTACCAT
+GGTAGGGAGTTGAGTAGCATGGGTATAGTATAGTGTCATGATGCCAGATTTTAAAAAAAT
 &gt;2
 TGGTAGGGAGTTGAGTAGCATGGGTATAGTATAGTGTCATGATGCCAGATTTTAAAAAAA
 &gt;3
-GGTAGGGAGTTGAGTAGCATGGGTATAGTATAGTGTCATGATGCCAGATTTTAAAAAAAT
-&gt;4
 TTTTTTTAAAATCTGGCATCATGACACTATACTATACCCATGCTACTCAACTCCCTACCA
+&gt;4
+TTTTTTAAAATCTGGCATCATGACACTATACTATACCCATGCTACTCAACTCCCTACCAT
 </code></pre>
 <p>Sum of all files (the sequences order does not matter):</p>
-<pre><code>$ seqkit sum viru*.fasta
-seqkit.v0.1_DLS_k0_9bbe0abefc26013dffdde952a6725b17    virues.fasta
-seqkit.v0.1_DLS_k0_9bbe0abefc26013dffdde952a6725b17    virues.shuffled.fasta
+<pre><code>$ seqkit sum example-viruses.fasta example-viruses.shuffled.fasta virus-{A,B,C,D}.fasta
+seqkit.v0.1_DLS_k0_9bbe0abefc26013dffdde952a6725b17    example-viruses.fasta
+seqkit.v0.1_DLS_k0_9bbe0abefc26013dffdde952a6725b17    example-viruses.shuffled.fasta
 seqkit.v0.1_DLS_k0_176250c8d1cde6c385397df525aa1a94    virus-A.fasta
 seqkit.v0.1_DLS_k0_7a813339f9ae686b376b1df55cd596ca    virus-B.fasta
 seqkit.v0.1_DLS_k0_0fd51028bfbfa85ddbdd2b86ef7bd1c1    virus-C.fasta
@@ -2331,7 +2523,7 @@ seqkit.v0.1_DLS_k0_88b1d20dd0fe0dbf41c00b075fee4e4e    virus-D.fasta
 </code></pre>
 <p>Circular genomes (the same genomes with different start positions or in reverse
 complement strand will not affect the result):</p>
-<pre><code>$ seqkit sum -c -k 21  virus-*.fasta
+<pre><code>$ seqkit sum -c -k 21 virus-*.fasta
 seqkit.v0.1_DCD_k21_7efd18ce33380268d3aa335ffd2dd1cc   virus-A.fasta
 seqkit.v0.1_DCD_k21_7efd18ce33380268d3aa335ffd2dd1cc   virus-B.fasta
 seqkit.v0.1_DCD_k21_7efd18ce33380268d3aa335ffd2dd1cc   virus-C.fasta
@@ -2370,30 +2562,103 @@ $ echo -ne "&gt;r2_aaa\nactg\n" | seqkit sum -i --id-regexp '^\S+_([ACTGactg]+)\
 seqkit.v0.1_DLSI_k0_f6b68f6e41d91f0e93f900832304cdec    -
 </code></pre>
 <h2 id="faidx">faidx</h2>
+<p>Regular expression searches (<code>-r</code>) need the original IDs. SeqKit automatically
+uses a text index even if <code>.fai.bin</code> exists. The default is <code>.fai</code> for both
+FASTA and FASTQ. With <code>-f</code> or custom FASTQ ID parsing, it uses <code>.seqkit.fai</code>.</p>
+<p><strong>Duplicate IDs.</strong> By default, <code>faidx</code> uses the first word of each header
+as the ID. Two records with different IDs remain separate even if their
+sequences are identical.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Index</th>
+<th style="text-align: left;">Default for</th>
+<th style="text-align: left;">Result for a repeated ID</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>.fai</code> (<code>--fai</code>)</td>
+<td style="text-align: left;">FASTA</td>
+<td style="text-align: left;">The first record in input order</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.fai.bin</code> (<code>--compact</code>)</td>
+<td style="text-align: left;">FASTQ</td>
+<td style="text-align: left;">Every matching record in input order</td>
+</tr>
+</tbody>
+</table>
+<p>For example, if both mates in an interleaved BGZF FASTQ share the ID <code>read1</code>,
+the first command retrieves both mates and the second retrieves only the first.</p>
+<pre><code>seqkit faidx reads.fq.gz read1
+seqkit faidx --fai reads.fq.gz read1
+</code></pre>
+<p>Compact indexes retain every occurrence without a duplicate warning. Each
+region is clipped independently to each matching record. Repeating a query
+repeats its results. Existing compact indexes already support this behavior.</p>
+<p>When building a text index, <code>faidx</code> warns about the first repeated key and
+reports the total number of skipped records at the end. Three records with
+one ID count as two skipped records. Reusing the index produces no duplicate
+warnings. With <code>-f</code>, the text index uses the full header as its key.</p>
+<p>Compact indexes use IEEE CRC-32 to check the header and directory when opened
+and each page of rows when read. These checks cover only the index.
+If the input size differs from the stored size, <code>faidx</code> stops with an error.
+If only the modification time differs, <code>faidx</code> warns once per open and continues
+without rewriting the index. Copying a file can change its timestamp precision.
+If the contents changed, rebuild even if the size stayed the same, for example
+with <code>seqkit faidx --compact -U reads.fq.gz</code>.
+See the <a href="https://github.com/shenwei356/bio/tree/master/seqio/fai#compact-format-version-1">binary layout</a>
+for details.</p>
+<p>See <a href="#fasta-and-fastq-indexes">FASTA and FASTQ indexes</a> for index selection.</p>
 <p>Usage</p>
 <pre><code class="language-text">$ seqkit faidx -h
 
-create the FASTA index file and extract subsequences
+index FASTA/Q files and extract sequences or regions
 
-This command is similar with &quot;samtools faidx&quot; but has some extra features:
+Supply one plain or BGZF-compressed file on disk. The first record determines
+the input and output format.
+Without queries, the command builds or opens the selected index.
 
-  1. output full header line with the flag -f
-  2. support regular expression as sequence ID with the flag -r
-  3. if you have large number of IDs, you can use:
-        seqkit faidx seqs.fasta -l IDs.txt
+Recompress ordinary gzip as BGZF using either command.
+  gzip -dc input.gz | bgzip -c &gt; output.gz
+  seqkit seq input.gz -o output.gz
 
-Attention:
-  1. The flag -U/--update-faidx is recommended to ensure the .fai file matches the FASTA file.
-  2. Missing IDs in ordinary queries are warned about; valid queries are still
-     written, and the command finishes with a nonzero exit status.
-  3. Out-of-range regions are clipped to sequence boundaries on either strand.
-  4. Only uncompressed FASTA files are supported.
-  5. If multiple records share an ID, the first record is used. For ordinary
-     queries, -i also treats IDs differing only in case as the same ID.
+Index selection:
+  1. FASTA defaults to .fai. FASTQ defaults to .fai.bin, even if .fai exists.
+     Use --fai or --compact for the same selection on creation and lookup.
+  2. Text indexes have five columns for FASTA and six for FASTQ. BGZF also
+     uses .gzi. These indexes support direct reads of short intervals.
+     -i and -r automatically select .fai because they need the original IDs.
+     -f and custom FASTQ IDs use .seqkit.fai instead.
+  3. Compact indexes store byte or BGZF virtual offsets without a .gzi.
+     Use literal, case-sensitive IDs and default ID parsing. Each matching
+     record is read in full and must be smaller than 4 GiB when decoded.
+  4. After editing or recompressing the input, use -U with the same flags.
+     A change in input size invalidates .fai.bin. If only the modification
+     time differs, faidx warns and continues.
 
-The definition of region is 1-based and with some custom design.
+Queries:
+  1. Use -l for a file of IDs or regions. Use -r for regular expressions.
+     Missing literal IDs produce warnings and a nonzero status after all
+     matches have been written.
+  2. For each query, .fai.bin returns all matching records in input order.
+     Text indexes keep the first record per key and report skipped duplicates
+     when built. Use --fai to return only the first FASTQ match.
+  3. Coordinates are 1-based, inclusive and clipped at sequence boundaries.
+     Descending ranges reverse-complement bases and reverse FASTQ qualities.
+  4. FASTQ IDs may contain colons. An exact ID takes precedence over a
+     numeric suffix. Use ID:3-3 for base 3 if ID:3 is also a read ID.
+  5. FASTA records may be empty. FASTQ reads must be nonempty. Multiline
+     FASTQ requires matching sequence and quality line widths within each
+     read. The last line may be shorter.
 
 Examples:
+  seqkit faidx genome.fa.gz chr1:100001-100100
+  seqkit faidx --compact contigs.fa -l ids.txt
+  seqkit faidx reads.fq.gz run:7:42 run:7:42:5-3
+  seqkit faidx --fai reads.fq.gz -l regions.txt
+
 
  1-based index    1 2 3 4 5 6 7 8 9 10
 negative index    0-9-8-7-6-5-4-3-2-1
@@ -2409,20 +2674,20 @@ negative index    0-9-8-7-6-5-4-3-2-1
         -12:-1    A C G T N a c g t n
 
 Usage:
-  seqkit faidx [flags] &lt;fasta-file&gt; [regions...]
+  seqkit faidx [flags] &lt;fasta/q-file&gt; [regions...]
 
 Flags:
-  -f, --full-head            print full header line instead of just ID. New fasta index file ending with
-                             .seqkit.fai will be created
+      --compact              use .fai.bin for literal IDs (default for FASTQ, reads whole records)
+      --fai                  use a text .fai (default for FASTA)
+  -f, --full-head            print full headers using a separate .seqkit.fai index
   -h, --help                 help for faidx
-  -i, --ignore-case          ignore case
-  -I, --immediate-output     print output immediately, do not use write buffer
-  -l, --region-file string   file containing a list of regions
-  -U, --update-faidx         update the fasta index file if it exists. Use this if you are not sure
-                             whether the fasta file changed
-  -r, --use-regexp           IDs are regular expression. But subseq region is not supported here.
+  -i, --ignore-case          ignore case when matching IDs
+  -I, --immediate-output     flush output after each record
+  -l, --region-file string   file of IDs or regions, one per line (use - for stdin)
+  -U, --update-faidx         rebuild the selected index after editing or recompressing the input
+  -r, --use-regexp           match IDs using regular expressions (text index only, no regions)
 </code></pre>
-<p>Example</p>
+<h3 id="fasta-examples">FASTA examples</h3>
 <ol>
 <li>
 <p>common usage like <code>samtools faidx</code></p>
@@ -2472,8 +2737,48 @@ CCUCAUCCCA
 <p>use regular expression</p>
 <pre><code>$ seqkit faidx tests/hairpin.fa hsa -r | seqkit stats
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA      1,881  154,002       41     81.9      180
+-     FASTA   RNA      1,881  154,002       41       82      180
 </code></pre>
+</li>
+</ol>
+<h3 id="fastq-examples">FASTQ examples</h3>
+<ol>
+<li>
+<p>Build a compact index for a FASTQ file and retrieve a read by ID.
+   The final <code>:42</code> is part of the ID.
+        $ printf '@run:7:42\nAACGTA\n+\n123456\n' &gt; reads.fq
+        $ seqkit faidx reads.fq
+        $ seqkit faidx reads.fq run:7:42
+        @run:7:42
+        AACGTA
+        +
+        123456</p>
+</li>
+<li>
+<p>Extract a region and the reverse complement of another region.
+   The quality scores follow the bases in both directions.</p>
+<pre><code>$ seqkit faidx reads.fq run:7:42:2-5 run:7:42:5-3
+@run:7:42:2-5
+ACGT
++
+2345
+@run:7:42:5-3
+ACG
++
+543
+</code></pre>
+</li>
+<li>
+<p>Supply one ID or region per line with <code>-l</code>. File queries come first,
+   followed by command-line queries. Use <code>:4</code> for a single base, <code>:4-</code>
+   for base 4 through the end, or <code>:-3--1</code> for the last three bases.
+        $ printf '%s\n' 'run:7:42:4' 'run:7:42:4-' &gt; regions.txt
+        $ seqkit faidx reads.fq -l regions.txt run:7:42:-3--1 -o selected.fq.gz</p>
+</li>
+<li>
+<p>Create or use a <a href="#fasta-and-fastq-indexes">standard FASTQ index</a> for a BGZF file.
+        $ seqkit seq reads.fq -o reads.fq.gz
+        $ seqkit faidx --fai reads.fq.gz</p>
 </li>
 </ol>
 <h2 id="watch">watch</h2>
@@ -2679,6 +2984,10 @@ Flags:
   -P, --only-positive-strand   only search on positive strand
 </code></pre>
 <p>FASTQ output stays on single sequence and quality lines by default. Use <code>-w</code> to wrap both to an explicit line width.</p>
+<p>To retrieve the corresponding FASTQ records for a subset represented as FASTA:</p>
+<pre><code>$ seqkit head -n 3 reads_1.fq.gz | seqkit fq2fa -o selected.fa
+$ seqkit fa2fq -f selected.fa reads_1.fq.gz -o selected.fq.gz
+</code></pre>
 <h2 id="fx2tab-tab2fx">fx2tab &amp; tab2fx</h2>
 <p>Usage (fx2tab)</p>
 <pre><code class="language-text">$ seqkit fx2tab -h
@@ -2840,21 +3149,20 @@ NCGTGGAAAGACGCTAAGATTGTGATGTGCTTCCCTGACGATTACAACTGGCGTAAGGACGTTTTGCCTACCTATAAGGC
 +
 #AAAFAAJFFFJJJ&lt;JJJJJFFFJFJJJJJFJJAJJJFJJFJFJJJJFAFJ&lt;JA&lt;FFJ7FJJFJJAAJJJJ&lt;JJJJJJJFJJJAJJJJJFJJ77&lt;JJJJ-F7A-FJFFJJJJJJ&lt;FFJ-&lt;7FJJJFJJ)A7)7AA&lt;7--)&lt;-7F-A7FA&lt;
 </code></pre>
-<p>By default, nothing changes when converting Illumina 1.8 to Sanger. A warning message show that source and target quality encoding match.</p>
+<p>SeqKit guesses Sanger for this file because Sanger and Illumina-1.8+ share
+Phred+33 encoding. Converting to Sanger leaves the qualities unchanged.</p>
 <pre><code>$ seqkit convert tests/Illimina1.8.fq.gz  | seqkit head -n 1
-[INFO] possible quality encodings: [Illumina-1.8+]
-[INFO] guessed quality encoding: Illumina-1.8+
-[INFO] converting Illumina-1.8+ -&gt; Sanger
+[INFO] guessed quality encoding: Sanger
+[INFO] converting Sanger -&gt; Sanger
 [WARN] source and target quality encoding match.
 @ST-E00493:56:H33MFALXX:4:1101:23439:1379 1:N:0:NACAACCA
 NCGTGGAAAGACGCTAAGATTGTGATGTGCTTCCCTGACGATTACAACTGGCGTAAGGACGTTTTGCCTACCTATAAGGCTAACCGTAAGGGTTCTCGCAAGCCTGTAGGTTACAAGAGGTTCGTAGCCGAAGTGATGGCTGACTCACGG
 +
 #AAAFAAJFFFJJJ&lt;JJJJJFFFJFJJJJJFJJAJJJFJJFJFJJJJFAFJ&lt;JA&lt;FFJ7FJJFJJAAJJJJ&lt;JJJJJJJFJJJAJJJJJFJJ77&lt;JJJJ-F7A-FJFFJJJJJJ&lt;FFJ-&lt;7FJJJFJJ)A7)7AA&lt;7--)&lt;-7F-A7FA&lt;
 </code></pre>
-<p>When switching flag <code>--force</code> on,  <code>J</code> (41) was converted to <code>I</code> (40).</p>
-<pre><code>$ seqkit convert tests/Illimina1.8.fq.gz -f | seqkit head -n 1
-[INFO] possible quality encodings: [Illumina-1.8+]
-[INFO] guessed quality encoding: Illumina-1.8+
+<p>Specify <code>--from Illumina-1.8+</code> with <code>--force</code> to clip scores above 40.
+Here, <code>J</code> (41) becomes <code>I</code> (40).</p>
+<pre><code>$ seqkit convert tests/Illimina1.8.fq.gz --from Illumina-1.8+ --force | seqkit head -n 1
 [INFO] converting Illumina-1.8+ -&gt; Sanger
 @ST-E00493:56:H33MFALXX:4:1101:23439:1379 1:N:0:NACAACCA
 NCGTGGAAAGACGCTAAGATTGTGATGTGCTTCCCTGACGATTACAACTGGCGTAAGGACGTTTTGCCTACCTATAAGGCTAACCGTAAGGGTTCTCGCAAGCCTGTAGGTTACAAGAGGTTCGTAGCCGAAGTGATGGCTGACTCACGG
@@ -2864,9 +3172,8 @@ NCGTGGAAAGACGCTAAGATTGTGATGTGCTTCCCTGACGATTACAACTGGCGTAAGGACGTTTTGCCTACCTATAAGGC
 <p>Other cases:</p>
 <p>To Illumina-1.5.</p>
 <pre><code>$ seqkit convert tests/Illimina1.8.fq.gz --to Illumina-1.5+ | seqkit head -n 1
-[INFO] possible quality encodings: [Illumina-1.8+]
-[INFO] guessed quality encoding: Illumina-1.8+
-[INFO] converting Illumina-1.8+ -&gt; Illumina-1.5+
+[INFO] guessed quality encoding: Sanger
+[INFO] converting Sanger -&gt; Illumina-1.5+
 @ST-E00493:56:H33MFALXX:4:1101:23439:1379 1:N:0:NACAACCA
 NCGTGGAAAGACGCTAAGATTGTGATGTGCTTCCCTGACGATTACAACTGGCGTAAGGACGTTTTGCCTACCTATAAGGCTAACCGTAAGGGTTCTCGCAAGCCTGTAGGTTACAAGAGGTTCGTAGCCGAAGTGATGGCTGACTCACGG
 +
@@ -2874,10 +3181,8 @@ B```e``ieeeiii[iiiiieeeieiiiiieii`iiieiieieiiiie`ei[i`[eeiVeiieii``iiii[iiiiiiie
 </code></pre>
 <p>To Illumina-1.5 and back to Sanger.</p>
 <pre><code>$ seqkit convert tests/Illimina1.8.fq.gz --to Illumina-1.5+ | seqkit convert | seqkit head -n 1
-[INFO] possible quality encodings: [Illumina-1.8+]
-[INFO] guessed quality encoding: Illumina-1.8+
-[INFO] converting Illumina-1.8+ -&gt; Illumina-1.5+
-[INFO] possible quality encodings: [Illumina-1.5+]
+[INFO] guessed quality encoding: Sanger
+[INFO] converting Sanger -&gt; Illumina-1.5+
 [INFO] guessed quality encoding: Illumina-1.5+
 [INFO] converting Illumina-1.5+ -&gt; Sanger
 @ST-E00493:56:H33MFALXX:4:1101:23439:1379 1:N:0:NACAACCA
@@ -2888,7 +3193,7 @@ NCGTGGAAAGACGCTAAGATTGTGATGTGCTTCCCTGACGATTACAACTGGCGTAAGGACGTTTTGCCTACCTATAAGGC
 <p>Checking encoding</p>
 <pre><code>$ seqkit convert tests/Illimina1.8.fq.gz --from Solexa
 [INFO] converting Solexa -&gt; Sanger
-[ERRO] seq: invalid Solexa quality
+[ERRO] seq: invalid Solexa quality: byte 35 at position 1 is outside [59, 126] for Solexa
 </code></pre>
 <p>Real Illumina 1.5+ data</p>
 <pre><code>$ seqkit seq tests/Illimina1.5.fq
@@ -2898,7 +3203,6 @@ TTAATTGGTAAATAAATCTCCTAATAGCTTAGATNTTACCTTNNNNNNNNNNTAGTTTCTTGAGATTTGTTGGGGGAGAC
 efcfffffcfeefffcffffffddf`feed]`]_Ba_^__[YBBBBBBBBBBRTT\]][]dddd`ddd^dddadd^BBBBBBBBBBBBBBBBBBBBBBBB
 
 $ seqkit convert tests/Illimina1.5.fq | seqkit head -n 1
-[INFO] possible quality encodings: [Illumina-1.5+]
 [INFO] guessed quality encoding: Illumina-1.5+
 [INFO] converting Illumina-1.5+ -&gt; Sanger
 @HWI-EAS209_0006_FC706VJ:5:58:5894:21141#ATCACG/1
@@ -3143,8 +3447,8 @@ Attention:
      Patterns in file do not follow this rule.
   5. The order of sequences in result is consistent with that in original
      file, not the order of the query patterns.
-     But for FASTA file, you can use:
-        seqkit faidx seqs.fasta --infile-list IDs.txt
+     To retrieve records from an index in query order, use:
+        seqkit faidx seqs.fasta -l IDs.txt
   6. For multiple patterns, you can either set &quot;-p&quot; multiple times, i.e.,
      -p pattern1 -p pattern2, or give a file of patterns via &quot;-f/--pattern-file&quot;.
   7. --delete-matched removes one matched pattern per selected record across
@@ -3212,16 +3516,16 @@ Flags:
 <p>Examples</p>
 <ol>
 <li>
-<p>Searching with list of sequence IDs (do not contain whitespace)</p>
-<pre><code>$ seqkit grep -f id.txt seqs.fq.gz -o result.fq.gz
-
-# ignore case
-$ seqkit grep -i -f id.txt seqs.fq.gz -o result.fq.gz
+<p>Searching with list of sequence IDs (do not contain whitespace)
+        $ seqkit head -n 2 reads_1.fq.gz | seqkit seq -n -i &gt; id.txt
+        $ seqkit grep -f id.txt reads_1.fq.gz -o result.fq.gz</p>
+<pre><code># ignore case
+$ seqkit grep -i -f id.txt reads_1.fq.gz -o result.fq.gz
 </code></pre>
 </li>
 <li>
 <p>Just print the matched number, like GNU grep (<code>grep -c</code>) </p>
-<pre><code>$ seqkit grep -f id.txt seqs.fq.gz -C
+<pre><code>$ seqkit grep -f id.txt reads_1.fq.gz -C
 </code></pre>
 </li>
 <li>
@@ -3229,12 +3533,12 @@ $ seqkit grep -i -f id.txt seqs.fq.gz -o result.fq.gz
    Refer to <a href="#sequence-id">section Sequence ID</a> and <a href="#seq">seqkit seq</a> for examples.</p>
 </li>
 <li>
-<p>Searching with list of sequence names (they may contain whitespace).</p>
-<pre><code>$ seqkit grep -n -f name.txt seqs.fa.gz -o result.fa.gz
-</code></pre>
+<p>Searching with list of sequence names (they may contain whitespace).
+        $ seqkit head -n 2 hairpin.fa.gz | seqkit seq -n &gt; name.txt
+        $ seqkit grep -n -f name.txt hairpin.fa.gz -o result.fa.gz</p>
 </li>
 <li>
-<p>Useq <code>-r/--use-regexp</code> for partly matching, but <strong>this may produce "false positive" matches</strong>.
+<p>Use <code>-r/--use-regexp</code> for partly matching, but <strong>this may produce "false positive" matches</strong>.
    For example, <code>seq_1</code> matches <code>seq_10</code> with <code>-nri</code>.</p>
 </li>
 <li>
@@ -3276,14 +3580,14 @@ pmi-let-7
 <p>Extract sequences containing AGGCG</p>
 <pre><code>$ cat hairpin.fa.gz | seqkit grep -s -i -p aggcg    | seqkit stats
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA      2,147  262,831       43    122.4    2,354
+-     FASTA   RNA      2,147  262,831       43      122    2,354
 </code></pre>
 </li>
 <li>
 <p>Extract sequences containing AGGCG (only in the positive strand)</p>
-<pre><code>$ cat hairpin.fa.gz | seqkit grep -s -i -p aggcg -P
+<pre><code>$ cat hairpin.fa.gz | seqkit grep -s -i -p aggcg -P | seqkit stats
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA      1,181  145,789       49    123.4    2,354
+-     FASTA   RNA      1,181  145,789       49      123    2,354
 </code></pre>
 </li>
 <li>
@@ -3301,21 +3605,13 @@ ACGTTGCA
 </li>
 <li>
 <p>Extract sequences containing AGGCG (allow mismatch)</p>
-<pre><code>$ time cat hairpin.fa.gz | seqkit grep -s -i -p aggcg | seqkit stats
+<pre><code>$ cat hairpin.fa.gz | seqkit grep -s -i -p aggcg | seqkit stats
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA      2,147  262,831       43    122.4    2,354
+-     FASTA   RNA      2,147  262,831       43      122    2,354
 
-real    0m0.068s
-user    0m0.089s
-sys     0m0.025s
-
-$ time zcat hairpin.fa.gz | seqkit grep -s -i -p aggcg -m 1 | seqkit stats
+$ zcat hairpin.fa.gz | seqkit grep -s -i -p aggcg -m 1 | seqkit stats
 file  format  type  num_seqs    sum_len  min_len  avg_len  max_len
--     FASTA   RNA     22,290  2,375,819       39    106.6    2,354
-
-real    0m0.256s
-user    0m0.781s
-sys     0m0.082s
+-     FASTA   RNA     22,290  2,375,819       39      107    2,354
 </code></pre>
 </li>
 <li>
@@ -3333,7 +3629,7 @@ sys     0m0.082s
 </li>
 <li>
 <p>Specify sequence regions for searching. e.g., leading 30 bases.</p>
-<pre><code>$ seqkit grep -s -R 1:30 -i -r -p GCTGG
+<pre><code>$ seqkit grep -s -R 1:30 -i -r -p GCTGG hairpin.fa.gz
 </code></pre>
 </li>
 <li>
@@ -3421,9 +3717,7 @@ Flags:
 <ol>
 <li>
 <p>Locating subsequences (mismatch allowed)</p>
-<pre><code>$ cat t.fa
-&gt;seq
-agctggagctacc
+<pre><code>$ printf '&gt;seq\nagctggagctacc\n' &gt; t.fa
 
 $ cat t.fa \
   | seqkit locate -p agc \
@@ -3475,14 +3769,14 @@ seq     agc           agc       -        2       4     agc
 </li>
 <li>
 <p>Locate ORFs.</p>
-<pre><code>$ zcat hairpin.fa.gz \
-    | seqkit locate -i -p "A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)" -r \
+<pre><code>$ seqkit locate -i -p "A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)" -r hairpin.fa.gz \
     | head -n 4 \
     | csvtk pretty -t
 seqID       patternName                        pattern                            strand   start   end   matched
+---------   --------------------------------   --------------------------------   ------   -----   ---   ------------------------------------------
 cel-lin-4   A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)   A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)   +        1       36    AUGCUUCCGGCCUGUUCCCUGAGACCUCAAGUGUGA
 cel-mir-1   A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)   A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)   +        54      95    AUGGAUAUGGAAUGUAAAGAAGUAUGUAGAACGGGGUGGUAG
-cel-mir-1   A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)   A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)   -        43      51    AUGAUAUAG
+cel-mir-1   A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)   A[TU]G(?:.{3})+?[TU](?:AG|AA|GA)   +        60      95    AUGGAAUGUAAAGAAGUAUGUAGAACGGGGUGGUAG
 </code></pre>
 </li>
 <li>
@@ -3591,7 +3885,7 @@ Flags:
 <p>Examples</p>
 <ol>
 <li>
-<p>Find best local alignment of a short sequence in reads in a fasta file, print results as tabular</p>
+<p>Find a local alignment of a short sequence and print the alignment.</p>
 <pre><code>$ seqkit fish -q 4.7 -F GGCGGCTGTGACC -g mouse-p53-cds.fna
 </code></pre>
 </li>
@@ -3612,7 +3906,8 @@ seq   0          4        q0      0            4          +        60.00     16 
 </li>
 <li>
 <p>Find all local alignment of a short sequences in reads in a fasta file, print results as tabular and save as BAM</p>
-<pre><code>seqkit fish -a -q 4.67 -f query.fas -b alignments.bam -g mouse-p53-cds.fna
+<pre><code>printf '&gt;query\nGGCGGCTGTGACC\n' &gt; query.fas
+seqkit fish -a -q 4.67 -f query.fas -b alignments.bam -g mouse-p53-cds.fna
 </code></pre>
 </li>
 </ol>
@@ -3887,11 +4182,20 @@ Attention:
      positive strand only. Protein sequences are compared without reversal.
      Identical sequences match even when input files have different sequence types.
   2. Only the first record is saved for duplicates.
+  3. By default, memory usage grows with the number of distinct IDs, names, or sequences.
+     The duplicate count report (-D) also keeps record IDs in memory.
+  4. Flag -b/--use-bf uses fixed-size Bloom filters. False positives can remove unique
+     records. As more distinct keys are inserted, more bits are set and false positives
+     become more likely. The log shows projections for 1 million and 100 million
+     distinct keys, then estimates the final probability from the bits set.
+     Use -d to save all records classified as duplicates. -D requires the default mode.
 
 Usage:
   seqkit rmdup [flags]
 
 Flags:
+      --bf-num int             number of Bloom filters checked per lookup (all must match) (default 4)
+      --bf-size string         total size of all Bloom filters (K/M/G in powers of 1024) (default &quot;1G&quot;)
   -n, --by-name                by full name instead of just id
   -s, --by-seq                 by seq
   -D, --dup-num-file string    file to save numbers and ID lists of duplicated seqs
@@ -3899,15 +4203,38 @@ Flags:
   -h, --help                   help for rmdup
   -i, --ignore-case            ignore case
   -P, --only-positive-strand   only considering positive strand when comparing by sequence
+  -b, --use-bf                 use Bloom filters for approximate deduplication (may remove unique records)
 </code></pre>
 <p>Explicit line widths (<code>-w</code>) also apply to FASTQ records saved with <code>-d</code>.</p>
+<p>With <code>-b/--use-bf</code>, SeqKit probes one bit in each of <code>--bf-num</code> equal-sized Bloom filters.
+A key is classified as a duplicate when all probes hit. A false positive removes
+a unique record. <code>--bf-size</code> sets the total space for the bit arrays. With the
+defaults (<code>--bf-num 4 --bf-size 1G</code>), a single input gets four 256 MiB filters.
+On Linux, physical pages are allocated as the filters are written, so peak RSS
+can be below the configured filter size for small inputs.
+To use eight 256 MiB filters for a single input:</p>
+<pre><code>$ seqkit rmdup -s --use-bf --bf-num 8 --bf-size 2G reads_1.fq.gz -o unique.fq.gz
+</code></pre>
+<p>With a fixed filter size and count, inserting more distinct keys sets more bits,
+so a new key is more likely to hit every filter. Under uniform hashing, the
+default single-input layout gives a false-positive probability per lookup of
+<code>4.70e-14</code> after 1 million distinct keys and <code>4.29e-06</code> after 100 million.
+The startup log projects both values for the selected layout. The final log
+estimates the probability from the fraction of bits actually set in each filter.
+These estimates describe Bloom filter hits for a previously unseen 64-bit hash.</p>
+<p>Comparing both strands can require two lookups per record. When comparing both
+strands across files with automatic type detection, SeqKit splits the total
+budget equally between <code>--bf-num</code> forward filters and <code>--bf-num</code> reverse filters.
+Specifying a known common type (e.g., <code>-t dna</code>) uses one set of filters with the
+full budget. The number of unique records removed depends on input order and
+how full the filter was when each record arrived.</p>
 <p>Examples</p>
 <p>Similar to <code>common</code>.</p>
 <ol>
 <li>
 <p>General use</p>
 <pre><code>$ zcat hairpin.fa.gz | seqkit rmdup -s -o clean.fa.gz
-[INFO] 2226 duplicated records removed
+[INFO] 2266 duplicated records removed
 
 $ zcat reads_1.fq.gz | seqkit rmdup -s -o clean.fa.gz
 [INFO] 1086 duplicated records removed
@@ -3918,15 +4245,10 @@ $ zcat reads_1.fq.gz | seqkit rmdup -s -o clean.fa.gz
 <pre><code>$ zcat hairpin.fa.gz \
     | seqkit rmdup -s -i -o clean.fa.gz -d duplicated.fa.gz -D duplicated.detail.txt
 
-$ cat duplicated.detail.txt   # here is not the entire list
-3   hsa-mir-424, mml-mir-424, ppy-mir-424
-3   hsa-mir-342, mml-mir-342, ppy-mir-342
-2   ngi-mir-932, nlo-mir-932
-2   ssc-mir-9784-1, ssc-mir-9784-2
+$ head -n 5 duplicated.detail.txt
 </code></pre>
 </li>
 </ol>
-<h2 id="common">common</h2>
 <p>Usage</p>
 <pre><code class="language-text">$ seqkit common -h
 
@@ -4047,7 +4369,7 @@ $ seqkit common -s -i common_a.fasta common_b.fasta common_c.fasta
 [INFO] read file 3/3: common_c.fasta
 [INFO] find common seqs ...
 [INFO] 1 unique sequences found in 3 files, which belong to 1 records in the first file: common_a.fasta
-[INFO] retrieve 1 seqs from the first file: common_a.fasta
+[INFO] 1 common/shared sequences saved to: -
 &gt;A_b
 ACC
 
@@ -4093,7 +4415,7 @@ gggg
 </ol>
 <h2 id="split">split</h2>
 <p>Empty input, including compressed files and stdin, produces no parts in two-pass mode.
-Two-pass mode represents consecutive tabs in headers as one space, as stored in the FASTA index.</p>
+In <a href="#two-pass-indexes">two-pass mode</a>, the FASTA index replaces each run of header tabs with one space. The FASTQ index replaces each tab with one space.</p>
 <p>For <code>split</code>, <code>split2</code>, and <code>pair</code>, output filenames keep the sequence extension
 before the compression suffix (<code>.gz</code>, <code>.xz</code>, <code>.zst</code>, <code>.bz2</code>, or <code>.lz4</code>).
 For example, <code>reads.fa.bz2</code> split with <code>-e .gz</code> produces <code>reads.part_001.fa.gz</code>.</p>
@@ -4117,12 +4439,20 @@ If you want to cut a sequence into multiple segments.
      E.g., cutting into segments of 40 bp and keeping the last segment which can be shorter than 40 bp.
         seqkit sliding -g -s 40 -W 40 input.fasta -o out.fasta
 
+Use -2/--two-pass to reduce memory use. Plain and BGZF FASTA/Q files use
+.seqkit.fai, plus .gzi for BGZF. Standard input, ordinary gzip and other
+compressed inputs use a temporary uncompressed file.
+
+BGZF access modes with -2 (--bgzf-mode):
+  direct  Decompress blocks on demand without caching. Best for sequential reads.
+  cache   Keep up to 32 MiB of decompressed blocks in memory for repeated reads.
+  temp    Decompress the entire input to disk and index the temporary file.
+          This avoids repeated decompression during random access.
+  Default: direct for -s and -p, cache for -i and -r.
+
 Attention:
-  1. For the two-pass mode (-2/--two-pass), The flag -U/--update-faidx is recommended to
-     ensure the .fai file matches the FASTA file.
-     Two-pass mode requires unique full headers and a matching full-header index;
-     use -U to rebuild an incompatible index. Output names and compression
-     follow the same rules in both modes.
+  1. Two-pass mode requires unique full headers. FASTQ sequences and qualities
+     must be nonempty and wrapped alike. Use -U after changing the input.
   2. For splitting by sequence IDs in Windows/MacOS, where the file systems might be case-insensitive,
      output files might be overwritten if they are only different in cases, like Abc and ABC.
      To avoid this, please switch one -I/--ignore-case.
@@ -4153,6 +4483,7 @@ Usage:
   seqkit split [flags]
 
 Flags:
+      --bgzf-mode string          BGZF access with -2: direct, cache, or temp
   -i, --by-id                     split squences according to sequence ID
       --by-id-prefix string       file prefix for --by-id
   -p, --by-part int               split into N balanced nonempty parts (at most the number of records)
@@ -4168,16 +4499,14 @@ Flags:
   -f, --force                     overwrite matching output files without the nonempty-directory warning
   -h, --help                      help for split
   -I, --ignore-case               ignore case when using -i/--by-id
-  -k, --keep-temp                 keep temporary FASTA and .fai file when using 2-pass mode
+  -k, --keep-temp                 keep temporary sequence and index files with -2
   -O, --out-dir string            output directory (default value is $infile.split)
   -P, --out-prefix string         file prefix (it overrides --by-*-prefix). The placeholder &quot;{read}&quot; is
                                   needed for paired-end files.
   -W, --part-width int            number of digits used for output file part numbering (zero-padded),
                                   e.g., 001, 002 (default 3)
-  -2, --two-pass                  two-pass mode read files twice to lower memory usage. (only for FASTA
-                                  format)
-  -U, --update-faidx              update the fasta index file if it exists. Use this if you are not sure
-                                  whether the fasta file changed
+  -2, --two-pass                  use a full-header FASTA or FASTQ index to reduce memory use
+  -U, --update-faidx              rebuild the index after editing or recompressing the input
 </code></pre>
 <p>Examples</p>
 <ol>
@@ -4217,14 +4546,11 @@ $ seqkit split hairpin.fa.gz -s 10000 -W 5
 [INFO] write 7161 sequences to file: hairpin.fa.gz.split/hairpin.part_003.fa.gz
 [INFO] write 7161 sequences to file: hairpin.fa.gz.split/hairpin.part_004.fa.gz
 </code></pre>
-<p>Use <code>--two-pass</code> to reduce memory usage for large FASTA files. Temporary file names are random.</p>
-<pre><code>$ seqkit split hairpin.fa.gz -p 4 -2
+<p>Use <code>--two-pass</code> to reduce memory usage for large FASTA/Q files. This example uses ordinary gzip with <code>TMPDIR=/tmp</code>.</p>
+<pre><code>$ seqkit split hairpin.fa.gz -p 4 -2 -f
 [INFO] split into 4 parts
-[INFO] read and write sequences to temporary file: ./seqkit-&lt;random&gt;.fastx ...
-[INFO] 28645 sequences saved
-[INFO] create or read FASTA index ...
-[INFO] create FASTA index for ./seqkit-&lt;random&gt;.fastx
-[INFO]   28645 records loaded from ./seqkit-&lt;random&gt;.fastx.seqkit.fai
+[INFO] temporary sequence file: /tmp/seqkit-&lt;random&gt;.fastx
+[INFO] 28645 records loaded from /tmp/seqkit-&lt;random&gt;.fastx.seqkit.fai
 [INFO] write 7162 sequences to file: hairpin.fa.gz.split/hairpin.part_001.fa.gz
 [INFO] write 7161 sequences to file: hairpin.fa.gz.split/hairpin.part_002.fa.gz
 [INFO] write 7161 sequences to file: hairpin.fa.gz.split/hairpin.part_003.fa.gz
@@ -4233,34 +4559,19 @@ $ seqkit split hairpin.fa.gz -s 10000 -W 5
 </li>
 <li>
 <p>Split sequences by species. i.e. by custom IDs (first three letters)</p>
-<pre><code>$ seqkit split hairpin.fa.gz -i --id-regexp "^([\w]+)\-" -2
+<pre><code>$ seqkit split hairpin.fa.gz -i --id-regexp "^([\w]+)\-" -2 -f
 [INFO] split by ID. idRegexp: ^([\w]+)\-
-[INFO] read and write sequences to temporary file: ./seqkit-&lt;random&gt;.fastx ...
-[INFO] 28645 sequences saved
-[INFO] create or read FASTA index ...
-[INFO] create FASTA index for ./seqkit-&lt;random&gt;.fastx
-[INFO]   28645 records loaded from ./seqkit-&lt;random&gt;.fastx.seqkit.fai
-[INFO] write 3 sequences to file: hairpin.fa.gz.split/hairpin.part_smr.fa.gz
-[INFO] write 8 sequences to file: hairpin.fa.gz.split/hairpin.part_xbo.fa.gz
-[INFO] write 18 sequences to file: hairpin.fa.gz.split/hairpin.part_ssl.fa.gz
-[INFO] write 619 sequences to file: hairpin.fa.gz.split/hairpin.part_mml.fa.gz
+[INFO] temporary sequence file: /tmp/seqkit-&lt;random&gt;.fastx
+[INFO] 28645 records loaded from /tmp/seqkit-&lt;random&gt;.fastx.seqkit.fai
 ...
 </code></pre>
 </li>
 <li>
 <p>Split sequences by sequence region (for example, sequence barcode)</p>
-<pre><code>$ seqkit split hairpin.fa.gz -r 1:3 -2
+<pre><code>$ seqkit split hairpin.fa.gz -r 1:3 -2 -f
 [INFO] split by region: 1:3
-[INFO] read and write sequences to temporary file: ./seqkit-&lt;random&gt;.fastx ...
-[INFO] 28645 sequences saved
-[INFO] read sequence IDs and sequence region from FASTA file ...
-[INFO] create or read FASTA index ...
-[INFO] create FASTA index for ./seqkit-&lt;random&gt;.fastx
-[INFO]   28645 records loaded from ./seqkit-&lt;random&gt;.fastx.seqkit.fai
-[INFO] write 536 sequences to file: hairpin.fa.gz.split/hairpin.part_1:3_GGA.fa.gz
-[INFO] write 636 sequences to file: hairpin.fa.gz.split/hairpin.part_1:3_UGC.fa.gz
-[INFO] write 338 sequences to file: hairpin.fa.gz.split/hairpin.part_1:3_UUA.fa.gz
-[INFO] write 463 sequences to file: hairpin.fa.gz.split/hairpin.part_1:3_AUG.fa.gz
+[INFO] temporary sequence file: /tmp/seqkit-&lt;random&gt;.fastx
+[INFO] 28645 records loaded from /tmp/seqkit-&lt;random&gt;.fastx.seqkit.fai
 ...
 </code></pre>
 <p>Sequence suffix could be defined as <code>-r -12:-1</code></p>
@@ -4297,8 +4608,9 @@ The prefix of output files:
 The extension of output files:
   1. For stdin: .fast[aq]
   2. Others: same to the input file
-  3. Additional extension via the option -e/--extension, e.g.， outputting
-     gzipped files for plain text input:
+  3. Use -e/--extension to add an extension. For example, use .gz to
+     write compressed files from plain text input. The .gz extension uses
+     BGZF by default. Add --out-gzip to use ordinary gzip.
          seqkit split2 -p 2 -O test tests/hairpin.fa -e .gz
 
 
@@ -4358,7 +4670,7 @@ $ seqkit split2 hairpin.fa.gz -s 10000 -W 5
 </li>
 <li>
 <p>Force compression for plain text input by adding an extra extension:</p>
-<pre><code># gzip
+<pre><code># BGZF (blocked gzip)
 $ seqkit split2 hairpin.fa -O test -f -s 10000 -e .gz
 [INFO] split seqs from hairpin.fa
 [INFO] split into 10000 seqs per file
@@ -4418,32 +4730,29 @@ $ cat hairpin.fa.xz | seqkit split2 -O test -f -s 10000 -e .zst
 [INFO] read sequences ...
 [INFO] read 28645 sequences
 [INFO] write 7162 sequences to file: hairpin.fa.gz.split/hairpin.part_001.fa.gz
-[INFO] write 7162 sequences to file: hairpin.fa.gz.split/hairpin.part_002.fa.gz
-[INFO] write 7162 sequences to file: hairpin.fa.gz.split/hairpin.part_003.fa.gz
-[INFO] write 7159 sequences to file: hairpin.fa.gz.split/hairpin.part_004.fa.gz
+[INFO] write 7161 sequences to file: hairpin.fa.gz.split/hairpin.part_002.fa.gz
+[INFO] write 7161 sequences to file: hairpin.fa.gz.split/hairpin.part_003.fa.gz
+[INFO] write 7161 sequences to file: hairpin.fa.gz.split/hairpin.part_004.fa.gz
 </code></pre>
 </li>
 <li>
 <p>For FASTQ files (paired-end)</p>
-<pre><code>$ seqkit split2 -1 reads_1.fq.gz -2 reads_2.fq.gz -p 2 -O out -f
-[INFO] split seqs from reads_1.fq.gz and reads_2.fq.gz
-[INFO] split into 2 parts
-[INFO] write 1250 sequences to file: out/reads_2.part_001.fq.gz
-[INFO] write 1250 sequences to file: out/reads_2.part_002.fq.gz
-[INFO] write 1250 sequences to file: out/reads_1.part_001.fq.gz
-[INFO] write 1250 sequences to file: out/reads_1.part_002.fq.gz
+<pre><code>$ seqkit split2 -1 reads_1.fq.gz -2 reads_2.fq.gz -p 2 -O out -f --quiet
+$ ls -1 out
+reads_1.part_001.fq.gz
+reads_1.part_002.fq.gz
+reads_2.part_001.fq.gz
+reads_2.part_002.fq.gz
 </code></pre>
 </li>
 </ol>
 <p>Custom prefix</p>
-<pre><code>    $ seqkit split2 -1 reads_1.fq.gz -2 reads_2.fq.gz -p 2 -O out -f --by-part-prefix "x_r{read}_"
-    [INFO] flag -1/--read1 and -2/--read2 given, ignore: -
-    [INFO] split seqs from reads_1.fq.gz and reads_2.fq.gz
-    [INFO] split into 2 parts
-    [INFO] write 1250 sequences to file: out/x_r2_001.fq.gz
-    [INFO] write 1250 sequences to file: out/x_r1_001.fq.gz
-    [INFO] write 1250 sequences to file: out/x_r2_002.fq.gz
-    [INFO] write 1250 sequences to file: out/x_r1_002.fq.gz
+<pre><code>    $ seqkit split2 -1 reads_1.fq.gz -2 reads_2.fq.gz -p 2 -O prefixed -f --by-part-prefix "x_r{read}_" --quiet
+    $ ls -1 prefixed
+    x_r1_001.fq.gz
+    x_r1_002.fq.gz
+    x_r2_001.fq.gz
+    x_r2_002.fq.gz
 </code></pre>
 <ol>
 <li>
@@ -4464,7 +4773,7 @@ $ seqkit split2 reads_1.fq.gz -p 2 -O out -f
 </li>
 <li>
 <p>Splitting sequences into separated files, with the sequence ID as the file name.</p>
-<pre><code>$ seqkit head -n 5 ../tests/hairpin.fa | seqkit split2 -s 1 -N
+<pre><code>$ seqkit head -n 5 hairpin.fa | seqkit split2 -s 1 -N
 [INFO] split seqs from stdin
 [INFO] split into 1 seqs per file
 [INFO] write 1 sequences to file: stdin.split/cel-let-7.fasta
@@ -4472,6 +4781,52 @@ $ seqkit split2 reads_1.fq.gz -p 2 -O out -f
 [INFO] write 1 sequences to file: stdin.split/cel-mir-1.fasta
 [INFO] write 1 sequences to file: stdin.split/cel-mir-2.fasta
 [INFO] write 1 sequences to file: stdin.split/cel-mir-34.fasta
+</code></pre>
+</li>
+</ol>
+<h2 id="mergepe">mergepe</h2>
+<p>Usage</p>
+<pre><code class="language-text">$ seqkit mergepe -h
+
+interleave paired-end reads from two FASTA/Q files
+
+Each pair is written as read1 followed by read2. Both inputs must use the
+same format and contain the same IDs in the same order. Use 'seqkit pair'
+first if the inputs contain unpaired or out-of-order reads.
+
+Use - for either input to read from stdin. Output goes to stdout by default.
+If a mismatch occurs after output starts, earlier pairs remain in the output.
+
+Use -s/--add-mate-suffix to append /1 and /2 to the output IDs before any
+header description. IDs are matched before adding the suffixes.
+
+For input IDs already ending in /1 and /2, extract the shared part with:
+  --id-regexp '^(\S+)/[12](\s|$)'
+
+Usage:
+  seqkit mergepe [flags]
+
+Flags:
+  -s, --add-mate-suffix   append /1 to read1 IDs and /2 to read2 IDs
+  -h, --help              help for mergepe
+  -1, --read1 string      read1 file (compressed or plain, - for stdin)
+  -2, --read2 string      read2 file (compressed or plain, - for stdin)
+</code></pre>
+<p>Examples</p>
+<ol>
+<li>
+<p>Interleave matched reads into a single FASTQ file.</p>
+<pre><code>seqkit mergepe -1 reads_1.fq.gz -2 reads_2.fq.gz -o interleaved.fq.gz
+</code></pre>
+</li>
+<li>
+<p>Add mate suffixes while interleaving reads with matching IDs.</p>
+<pre><code>seqkit mergepe -1 reads_1.fq.gz -2 reads_2.fq.gz --add-mate-suffix -o interleaved.fq.gz
+</code></pre>
+</li>
+<li>
+<p>Interleave reads whose input IDs already have <code>/1</code> and <code>/2</code> suffixes.</p>
+<pre><code>seqkit mergepe -1 reads_1.fq.gz -2 reads_2.fq.gz --id-regexp '^(\S+)/[12](\s|$)' -o interleaved.fq.gz
 </code></pre>
 </li>
 </ol>
@@ -4492,8 +4847,8 @@ Attention:
    Both first records are checked before outputs are opened. Existing matching
    outputs are overwritten; -f suppresses the directory warning. Unrelated
    files are retained.
-4. Paired gzipped files may be slightly larger than original files, because
-   of using a different gzip package/library, don't worry.
+4. Paired and unpaired files ending in .gz, .bgz, or .bgzf use BGZF by
+   default. Use --out-gzip for ordinary gzip in .gz files.
 5. Each output retains its input format; FASTA and FASTQ mates may be mixed.
 
 Tips:
@@ -4528,23 +4883,23 @@ reads_2.paired.fq.gz
 <p>Set output directory, file names are kept untouched.</p>
 <pre><code>$ seqkit pair -1 reads_1.fq.gz -2 reads_2.fq.gz -O result
 
-$ tree result        
-result/
-├── reads_1.fq.gz
-└── reads_2.fq.gz
+$ ls -1 result
+reads_1.fq.gz
+reads_2.fq.gz
 </code></pre>
-</li>
+<ol>
 <li>
-<p>Save unpaired reads if there are.</p>
-<pre><code>$ seqkit pair -1 reads_1.fq.gz -2 reads_2.fq.gz -O result -u
-
-$ tree result
-result
-├── reads_1.fq.gz
-├── reads_1.unpaired.fq.gz
-├── reads_2.fq.gz
-└── reads_2.unpaired.fq.gz
-</code></pre>
+<p>Save unpaired reads.</p>
+<p>$ seqkit head -n 3 reads_1.fq.gz -o subset_1.fq.gz
+$ seqkit range -r 2:4 reads_2.fq.gz -o subset_2.fq.gz
+$ seqkit pair -1 subset_1.fq.gz -2 subset_2.fq.gz -O result-with-unpaired -u
+$ ls -1 result-with-unpaired
+subset_1.fq.gz
+subset_1.unpaired.fq.gz
+subset_2.fq.gz
+subset_2.unpaired.fq.gz</p>
+</li>
+</ol>
 </li>
 <li>
 <p>Support for '/1 'and '/2' tags for paired read files generated by platforms like MGI.
@@ -4605,16 +4960,18 @@ Flags:
 <p>Sample by proportion</p>
 <pre><code>$ zcat hairpin.fa.gz | seqkit sample -p 0.1 -o sample.fa.gz
 [INFO] sample by proportion
-[INFO] 2814 sequences outputed
+[INFO] 2814 sequences outputted
 </code></pre>
 </li>
 <li>
 <p>Sample by number</p>
 <pre><code>$ zcat hairpin.fa.gz | seqkit sample -n 1000 -o sample.fa.gz
 [INFO] sample by number
-[INFO] 949 sequences outputed
+[INFO] loading all sequences into memory...
+[INFO] 1000 sequences outputted
 </code></pre>
-<p><strong><em>To reduce memory usage when spliting big file, we could use flag <code>--two-pass</code></em></strong></p>
+<p>Use <code>--two-pass</code> with a file input to reduce memory use. Use
+<code>seqkit sample2 -n 1000</code> for exact sampling.</p>
 <p><strong><em>We can also use <code>seqkit sample -p</code> followed with <code>seqkit head -n</code>:</em></strong></p>
 <pre><code>$ zcat hairpin.fa.gz \
     | seqkit sample -p 0.1 \
@@ -4717,22 +5074,22 @@ UAUGCAAUUUUCUACCUUACCGGAGACAGAACUCUUCGA
 </li>
 <li>
 <p>FASTQ</p>
-<pre><code>$ seqkit head -n 1 reads_1.fq.gz
-@HWI-D00523:240:HF3WGBCXX:1:1101:2574:2226 1:N:0:CTGTAG
-TGAGGAATATTGGTCAATGGGCGCGAGCCTGAACCAGCCAAGTAGCGTGAAGGATGACTGCCCTACGGGTTGTAA
+<pre><code>$ seqkit head -n 1 reads_1.fq.gz | seqkit seq -i
+@HWI-D00523:240:HF3WGBCXX:1:1101:2574:2226
+TGAGGAATATTGGTCAATGGGCGCGAGCCTGAACCAGCCAAGTAGCGTGAAGGATGACTGCCCTACGGGTTGTAAACTTCTTTTATAAAGGAATAAAGTGAGGCACGTGTGCCTTTTTGTATGTACTTTATGAATAAGGATCGGCTAACTCCGTGCCAGCAGCCGCGGTAATACGGAGGATCCGAGCGTTATCCGGATTTATTGGGTTTAAAGGGTGCGCAGGCGGT
 +
-HIHIIIIIHIIHGHHIHHIIIIIIIIIIIIIIIHHIIIIIHHIHIIIIIGIHIIIIHHHHHHGHIHIIIIIIIII
+HIHIIIIIHIIHGHHIHHIIIIIIIIIIIIIIIHHIIIIIHHIHIIIIIGIHIIIIHHHHHHGHIHIIIIIIIIIIIGHIIIIIGHIIIIHIIHIHHIIIIHIHHIIIIIIIGIIIIIIIHIIIIIGHIIIIHIIIH?DGHEEGHIIIIIIIIIIIHIIHIIIHHIIHIHHIHCHHIIHGIHHHHHHH&lt;GG?B@EHDE-BEHHHII5B@GHHF?CGEHHHDHIHIIH
 </code></pre>
 </li>
 <li>
 <p>Leading FASTA/Q records whose total sequence length &gt;= L</p>
 <pre><code>$ seqkit head -l 1k tests/hairpin.fa | seqkit stats 
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA         11    1,050       87     95.5       99
+-     FASTA   RNA         11    1,050       87       95       99
 
 $ seqkit head -l 10k tests/hairpin.fa | seqkit stats 
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA        117   10,277       58     87.8      119
+-     FASTA   RNA        114   10,052       58       88      119
 </code></pre>
 </li>
 </ol>
@@ -4808,7 +5165,7 @@ f65116af7d9298d93ba4b3d19077bbf1  -
 <p>last N records (tail)</p>
 <pre><code>$ cat tests/hairpin.fa | seqkit range -r -100:-1 | seqkit stats
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA        100    8,656       58     86.6      172
+-     FASTA   RNA        100    8,656       58       87      172
 </code></pre>
 </li>
 <li>
@@ -4824,11 +5181,11 @@ seqkit.v0.1_RLS_k0_e1feced9bb0be653afa8205dec4987db     -       28545   2940929
 <p>Other ranges</p>
 <pre><code>$ cat tests/hairpin.fa | seqkit range -r 101:150 | seqkit stats
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA         50    3,777       63     75.5       96
+-     FASTA   RNA         50    3,777       63       76       96
 
 $ cat tests/hairpin.fa | seqkit range -r -100:-2 | seqkit stats
 file  format  type  num_seqs  sum_len  min_len  avg_len  max_len
--     FASTA   RNA         99    8,484       58     85.7      146
+-     FASTA   RNA         99    8,484       58       86      146
 </code></pre>
 </li>
 </ol>
@@ -5018,26 +5375,26 @@ ATTT
 </li>
 <li>
 <p>Add file names.</p>
-<pre><code>$ seqkit replace ../tests/hairpin.fa -p '.+' -r '{fn}__{fbn}__{fbne}__{nr}' | seqkit seq -n | head -n 3
-../tests/hairpin.fa__hairpin.fa__hairpin__1
-../tests/hairpin.fa__hairpin.fa__hairpin__2
-../tests/hairpin.fa__hairpin.fa__hairpin__3
+<pre><code>$ seqkit replace hairpin.fa -p '.+' -r '{fn}__{fbn}__{fbne}__{nr}' | seqkit seq -n | head -n 3
+hairpin.fa__hairpin.fa__hairpin__1
+hairpin.fa__hairpin.fa__hairpin__2
+hairpin.fa__hairpin.fa__hairpin__3
 </code></pre>
 </li>
 <li>
 <p>UUID</p>
-<pre><code>$ seqkit replace -p .+ -r '{uuid}' ../tests/hairpin.fa \
+<pre><code>$ seqkit replace -p .+ -r '{uuid}' hairpin.fa \
         | seqkit head -n 5 | seqkit seq -n
-019ae6ba-1844-70d1-9cb4-60f036123cef
-019ae6ba-1844-7100-8adb-627738db74f8
-019ae6ba-1844-7116-9a04-b3b27a88b44c
-019ae6ba-1844-7129-964a-4d6eb43040f0
-019ae6ba-1844-713c-a3e8-cc84565b6cc8
 </code></pre>
+<p>This prints five generated UUIDs. Their values vary between runs.</p>
 </li>
 <li>
 <p>Replace key with value by key-value file</p>
-<pre><code>$ more test.fa
+<pre><code>$ printf '%s\n' '&gt;seq1 name1' 'CCCCAAAACCCCATGATCATGGATC' \
+    '&gt;seq2 name2' 'CCCCAAAACCCCATGGCATCATTCA' \
+    '&gt;seq3 name3' 'CCCCAAAACCCCATGTTGCTACTAG' &gt; test.fa
+
+$ cat test.fa
 &gt;seq1 name1
 CCCCAAAACCCCATGATCATGGATC
 &gt;seq2 name2
@@ -5045,11 +5402,7 @@ CCCCAAAACCCCATGGCATCATTCA
 &gt;seq3 name3
 CCCCAAAACCCCATGTTGCTACTAG
 
-$ more alias.txt
-name0   ABC
-name1   123
-name3   Hello
-name4   World
+$ printf 'name0\tABC\nname1\t123\nname3\tHello\nname4\tWorld\n' &gt; alias.txt
 
 $ seqkit replace -p ' (.+)$' -r ' {kv}' -k alias.txt test.fa
 [INFO] read key-value file: alias.txt
@@ -5080,7 +5433,15 @@ seqkit replace -p '^(\S+)(.+?)$' -r '{kv}$2' -k alias.txt test.fa
 </li>
 <li>
 <p>convert fasta to genbank style</p>
-<pre><code>$ cat seq.fa
+<pre><code>$ printf '%s\n' '&gt;seq1' \
+    TTTAAAGAGACCGGCGATTCTAGTGAAATCGAACGGGCAGGTCAATTTCCAACCAGCGAT \
+    GACGTAATAGATAGATACAAGGAAGTCATTTTTCTTTTAAAGGATAGAAACGGTTAATGC \
+    TCTTGGGACGGCGCTTTTCTGTGCATAACT '&gt;seq2' \
+    AAGGATAGAAACGGTTAATGCTCTTGGGACGGCGCTTTTCTGTGCATAACTCGATGAAGC \
+    CCAGCAATTGCGTGTTTCTCCGGCAGGCAAAAGGTTGTCGAGAACCGGTGTCGAGGCTGT \
+    TTCCTTCCTGAGCGAAGCCTGGGGATGAACG &gt; seq.fa
+
+$ cat seq.fa
 &gt;seq1
 TTTAAAGAGACCGGCGATTCTAGTGAAATCGAACGGGCAGGTCAATTTCCAACCAGCGAT
 GACGTAATAGATAGATACAAGGAAGTCATTTTTCTTTTAAAGGATAGAAACGGTTAATGC
@@ -5311,27 +5672,27 @@ a1-ax-
 &gt;A 2|x
 a2-ax-
 
-$ seqkit concat a.fa b.fa --full
-&gt;C 1
-c1-
-&gt;A 1|x
+$ seqkit concat a.fa b.fa --full | seqkit fx2tab -i | LC_ALL=C sort | seqkit tab2fx
+&gt;A
 a1-ax-
-&gt;A 2|x
+&gt;A
 a2-ax-
-&gt;B 1
+&gt;B
 b1-
+&gt;C
+c1-
 
 # https://github.com/shenwei356/seqkit/issues/510
-# fill with N bases/residues for IDs missing in some files when using -f/--full
-$ seqkit concat a.fa b.fa --full --fill &quot;=&quot;
-&gt;C 1
-===c1-
-&gt;A 1|x
+# Fill missing segments with the requested character.
+$ seqkit concat a.fa b.fa --full --fill &quot;=&quot; | seqkit fx2tab -i | LC_ALL=C sort | seqkit tab2fx
+&gt;A
 a1-ax-
-&gt;A 2|x
+&gt;A
 a2-ax-
-&gt;B 1
+&gt;B
 b1-===
+&gt;C
+===c1-
 </code></pre>
 <h2 id="mutate">mutate</h2>
 <p>Usage</p>
@@ -5550,35 +5911,36 @@ actgnactgX
 
 shuffle sequences.
 
-By default, all records will be read into memory.
-For FASTA format, you can use flag -2 (--two-pass) to reduce memory usage.
-While FASTQ is not supported.
-  1. Seqkit reads the sequence IDs. If the file is not a plain FASTA file,
-     seqkit will write the sequences to temporary files, and create the FASTA index.
-  2. Secondly, seqkit shuffles sequence IDs and extracts sequences by FASTA index.
+Use -2/--two-pass to reduce memory use. Plain and BGZF FASTA/Q files use
+.seqkit.fai, plus .gzi for BGZF. Standard input, ordinary gzip and other
+compressed inputs use a temporary uncompressed file.
+
+BGZF access modes with -2 (--bgzf-mode):
+  direct  Decompress blocks on demand without caching. Best for sequential reads.
+  cache   Keep up to 32 MiB of decompressed blocks in memory for repeated reads.
+  temp    Decompress the entire input to disk and index the temporary file.
+          This avoids repeated decompression during random access.
+  Default: cache.
 
 Attention:
-  1. For the two-pass mode (-2/--two-pass), The flag -U/--update-faidx is recommended to
-     ensure the .fai file matches the FASTA file.
-     Two-pass mode requires unique complete FASTA headers (ID and description).
-     Single-pass mode retains records with duplicate headers.
+  1. Two-pass mode requires unique full headers. FASTQ sequences and qualities
+     must be nonempty and wrapped alike. Use -U after changing the input.
   2. By default, the output is deterministic; that is, given the same input and random seed,
-     seqkit shuf will always generate identical results across different runs.
+     seqkit shuffle will always generate identical results across different runs.
      For 'true randomness', please add '-r/--non-deterministic', which uses a time-based seed.
 
 Usage:
   seqkit shuffle [flags]
 
 Flags:
+      --bgzf-mode string    BGZF access with -2: direct, cache, or temp (default &quot;cache&quot;)
   -h, --help                help for shuffle
-  -k, --keep-temp           keep temporary FASTA and .fai file when using 2-pass mode
+  -k, --keep-temp           keep temporary sequence and index files with -2
   -r, --non-deterministic   use a time-based seed to generate non-deterministic (truly random) results
   -s, --rand-seed int       rand seed for shuffle (default 23)
-      --tmp-dir string      tmp directory for saving temporary FASTA and .fai file when using 2-pass
-                            mode (default &quot;./&quot;)
-  -2, --two-pass            two-pass mode read files twice to lower memory usage. (only for FASTA format)
-  -U, --update-faidx        update the fasta index file if it exists. Use this if you are not sure
-                            whether the fasta file changed
+      --tmp-dir string      directory for temporary files with -2 (default: system temp directory)
+  -2, --two-pass            use a full-header FASTA or FASTQ index to reduce memory use
+  -U, --update-faidx        rebuild the index after editing or recompressing the input
 </code></pre>
 <p>Examples</p>
 <ol>
@@ -5592,19 +5954,11 @@ Flags:
 </code></pre>
 </li>
 <li>
-<p><strong><em>For big genome, you'd better use two-pass mode</em></strong> so seqkit could use
-   FASTA index to reduce memory usage</p>
-<pre><code>$ time seqkit shuffle -2 hsa.fa &gt; shuffle.fa
-[INFO] create and read FASTA index ...
-[INFO] create FASTA index for hsa.fa
-[INFO] read sequence IDs from FASTA index ...
-[INFO] 194 sequences loaded
+<p>Use <a href="#two-pass-indexes">two-pass mode</a> to reduce memory use for large FASTA/Q inputs.</p>
+<pre><code>$ seqkit shuffle -2 hsa.fa &gt; shuffle.fa
+[INFO] 4 records loaded from hsa.fa.seqkit.fai
 [INFO] shuffle ...
 [INFO] output ...
-
-real    0m35.080s
-user    0m45.521s
-sys     0m3.411s
 </code></pre>
 </li>
 </ol>
@@ -5612,27 +5966,26 @@ sys     0m3.411s
 flag <code>-s</code> (<code>--rand-seed</code>) for read 1 and 2 files.</p>
 <h2 id="sort">sort</h2>
 <p>Empty input, including compressed files and stdin, produces empty output in two-pass mode.
-Two-pass mode represents consecutive tabs in headers as one space, as stored in the FASTA index.</p>
+In <a href="#two-pass-indexes">two-pass mode</a>, the FASTA index replaces each run of header tabs with one space. The FASTQ index replaces each tab with one space.</p>
 <p>Usage</p>
 <pre><code class="language-text">$ seqkit sort -h
 
 sort sequences by id/name/sequence/length.
 
-By default, all records will be readed into memory.
-For FASTA format, use flag -2 (--two-pass) to reduce memory usage. FASTQ not
-supported.
+Use -2/--two-pass to reduce memory use. Plain and BGZF FASTA/Q files use
+.seqkit.fai, plus .gzi for BGZF. Standard input, ordinary gzip and other
+compressed inputs use a temporary uncompressed file.
 
-Firstly, seqkit reads the sequence head and length information.
-If the file is not plain FASTA file,
-seqkit will write the sequences to temporary files, and create FASTA index.
-
-Secondly, seqkit sorts sequence by head and length information
-and extracts sequences by FASTA index.
+BGZF access modes with -2 (--bgzf-mode):
+  direct  Decompress blocks on demand without caching. Best for sequential reads.
+  cache   Keep up to 32 MiB of decompressed blocks in memory for repeated reads.
+  temp    Decompress the entire input to disk and index the temporary file.
+          This avoids repeated decompression during random access.
+  Default: cache.
 
 Attention:
-  1. For the two-pass mode (-2/--two-pass), The flag -U/--update-faidx is recommended to
-     ensure the .fai file matches the FASTA file.
-     Two-pass mode requires unique complete FASTA headers (ID and description).
+  1. Two-pass mode requires unique full headers. FASTQ sequences and qualities
+     must be nonempty and wrapped alike. Use -U after changing the input.
   2. When sorting by sequence (-s), -L applies in both modes. Records with equal
      sequence prefixes retain their input order.
   3. Natural order (-N) compares numbers of any length. Numerically equal ID/name
@@ -5642,6 +5995,7 @@ Usage:
   seqkit sort [flags]
 
 Flags:
+      --bgzf-mode string        BGZF access with -2: direct, cache, or temp (default &quot;cache&quot;)
   -b, --by-bases                by non-gap bases
   -l, --by-length               by sequence length
   -n, --by-name                 by full name instead of just id
@@ -5649,17 +6003,16 @@ Flags:
   -G, --gap-letters string      gap letters (default &quot;- \t.&quot;)
   -h, --help                    help for sort
   -i, --ignore-case             ignore case
-  -k, --keep-temp               keep temporary FASTA and .fai file when using 2-pass mode
+  -k, --keep-temp               keep temporary sequence and index files with -2
   -N, --natural-order           sort in natural order, when sorting by IDs/full name
   -r, --reverse                 reverse the result
   -L, --seq-prefix-length int   sequence prefix length for sorting in both modes (0 for whole sequence)
                                 (default 10000)
-  -2, --two-pass                two-pass mode read files twice to lower memory usage. (only for FASTA format)
-  -U, --update-faidx            update the fasta index file if it exists. Use this if you are not sure
-                                whether the fasta file changed
+  -2, --two-pass                use a full-header FASTA or FASTQ index to reduce memory use
+  -U, --update-faidx            rebuild the index after editing or recompressing the input
 </code></pre>
 <p>Examples</p>
-<p><strong><em>For FASTA format, use flag -2 (--two-pass) to reduce memory usage</em></strong></p>
+<p>Use <code>-2</code> for <a href="#two-pass-indexes">two-pass sorting</a> of large FASTA or FASTQ files.</p>
 <ol>
 <li>
 <p>sort by ID</p>
@@ -5750,6 +6103,8 @@ Attention:
   6. Toolbox stages run in the order written in the YAML configuration.
      Output paths and required parameters are checked before processing.
   7. Toolbox Match/Mismatch counts exclude insertions and deletions.
+  8. AlnContext requires a plain or BGZF FASTA reference. Convert ordinary
+     gzip with bgzip or seqkit seq ref.fa.gz -o output.fa.gz.
 
 Usage:
   seqkit bam [flags]
@@ -5783,7 +6138,7 @@ Flags:
   -R, --reset                reset histogram after every report
   -Z, --silent-mode          suppress TSV output to stderr
   -s, --stat                 print BAM statistics of the input files
-  -T, --tool string          invoke toolbox in YAML format (see documentation)
+  -T, --tool string          invoke YAML toolbox (AlnContext accepts plain or BGZF FASTA)
   -@, --top-bam string       save the top -? records to this bam file
   -?, --top-size int         size of the top-mode buffer (default 100)
 </code></pre>
@@ -5795,8 +6150,8 @@ Flags:
 </code></pre>
 </li>
 <li>
-<p>Get rough statistics from multiple indexed BAM files.</p>
-<pre><code>seqkit bam -i *.bam
+<p>Get rough statistics from multiple indexed BAM files. Supply a BAM index for each file.</p>
+<pre><code>seqkit bam -i sample1.bam sample2.bam
 </code></pre>
 </li>
 <li>
@@ -5810,8 +6165,8 @@ Flags:
 </code></pre>
 </li>
 <li>
-<p>Monitor alignment accuracy from a bam stream and report after every 1000 records, use 20 bins.</p>
-<pre><code>cat sample.bam | seqkit bam -B -f Acc -p 1000 -
+<p>Monitor alignment accuracy from a bam stream and report after every 1000 records, using 20 bins.</p>
+<pre><code>cat sample.bam | seqkit bam -B 20 -f Acc -p 1000 -
 </code></pre>
 </li>
 <li>
@@ -5825,7 +6180,7 @@ Flags:
 </code></pre>
 </li>
 <li>
-<p>Inkvoke the BAM toolbox.</p>
+<p>Invoke the BAM toolbox.</p>
 </li>
 </ol>
 <p>The BAM toolbox is a collection of filters acting on a stream of BAM records, configured via YAML. 
@@ -5833,7 +6188,7 @@ The currently available tools can be listed by <code>seqkit bam -T help</code>:<
 <pre><code class="language-text">Tool        Description
 ----        -----------
 AccStats    calculates mean accuracy weighted by aligment lengths
-AlnContext  filter records by the sequence context at start and end
+AlnContext  filter alignments by context in plain or BGZF FASTA
 Dump        dump various record properties in TSV format
 help        list all tools with description
 </code></pre>
@@ -5841,6 +6196,10 @@ help        list all tools with description
 stage before a statistics stage to report only retained records. <code>Sink</code> applies
 to the whole pipeline; <code>Tsv: "-"</code> writes to stderr.</p>
 <p><code>Match</code> and <code>Mismatch</code> count aligned bases, excluding insertions and deletions.
+<code>AlnContext</code> accepts plain FASTA and BGZF FASTA references. For ordinary gzip,
+<a href="#fasta-and-fastq-indexes">convert the reference to BGZF</a> with <code>bgzip</code> or <code>seqkit seq</code>. BGZF requires
+a <code>.gzi</code>, which SeqKit creates if missing. Rebuild both indexes with
+<code>seqkit faidx -f -U ref.fa.gz</code> after editing or recompressing the reference.
 <code>AlnContext</code> clips context windows at the reference boundaries.
 It accepts both ID-only and full-header <code>.seqkit.fai</code> indexes, uses the first
 record for repeated reference IDs, and creates full-header indexes for reuse by
@@ -5858,7 +6217,7 @@ Sink: True
 <p>Invoking the AlnContext tool using YAML:</p>
 <pre><code class="language-text">AlnContext:
   Tsv: &quot;-&quot;
-  Ref: &quot;../SIRV_150601a.fasta&quot;
+  Ref: &quot;SIRV_150601a.fasta&quot;
   LeftShift: -10
   RightShift: 10
   RegexStart: &quot;T{4,}&quot;
@@ -5876,7 +6235,7 @@ Sink: True
 <p>The tools can be chained together, for example the YAML using all three tools look like:</p>
 <pre><code class="language-text">AlnContext:
   Tsv: &quot;context.tsv&quot;
-  Ref: &quot;../SIRV_150601a.fasta&quot;
+  Ref: &quot;SIRV_150601a.fasta&quot;
   LeftShift: -10
   RightShift: 10
   RegexStart: &quot;T{4,}&quot;
@@ -5990,6 +6349,20 @@ Flags:
   -h, --help           help for genautocomplete
       --shell string   autocompletion type (bash|zsh|fish|powershell) (default &quot;bash&quot;)
 
+</code></pre>
+<h2 id="version">version</h2>
+<p>Run <code>seqkit version</code> to print the installed version. Add <code>-u/--check-update</code>
+to compare it with the latest GitHub release.</p>
+<pre><code class="language-text">$ seqkit version -h
+
+print version information and check for updates
+
+Usage:
+  seqkit version [flags]
+
+Flags:
+  -u, --check-update   check for updates
+  -h, --help           help for version
 </code></pre>
 <div id="disqus_thread"></div>
 <script>

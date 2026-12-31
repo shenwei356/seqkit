@@ -664,8 +664,8 @@ wget ftp://ftp.ncbi.nih.gov/refseq/release/viral/viral.1.protein.faa.gz
 <pre><code>$ seqkit stat *.gz
 file                      format  type     num_seqs      sum_len  min_len   avg_len    max_len
 duplicated-reads.fq.gz    FASTQ   DNA        15,000    1,515,000      101       101        101
-viral.1.1.genomic.fna.gz  FASTA   DNA         7,048  203,325,120      200  28,848.6  2,473,870
-viral.1.protein.faa.gz    FASTA   Protein   252,611   62,024,702        5     245.5      8,960
+viral.1.1.genomic.fna.gz  FASTA   DNA         7,048  203,325,120      200    28,849  2,473,870
+viral.1.protein.faa.gz    FASTA   Protein   252,611   62,024,702        5       246      8,960
 </code></pre>
 <h2 id="how-to-get-gc-content-of-every-sequence-in-fastaq-file">How to get GC content of every sequence in FASTA/Q file?</h2>
 <p><code>seqkit fx2tab</code> converts FASTA/Q to 3-column tabular format (1th: name/ID,
@@ -736,9 +736,15 @@ gi|590911929|ref|NC_023639.1|   N+      N+      +       741654  741753  NNNNNNNN
 <h2 id="how-to-remove-duplicated-fastaq-records-with-same-sequences">How to remove duplicated FASTA/Q records with same sequences?</h2>
 <pre><code>$ seqkit rmdup --by-seq --ignore-case duplicated-reads.fq.gz &gt; duplicated-reads.uniq.fq.gz
 </code></pre>
-<p>If the FASTA/Q file is very large, please switch on flag <code>-m/--md5</code>,
-which use MD5 instead of original seqs to reduce memory usage
-when comparing by sequences.</p>
+<p><code>rmdup</code> uses 64-bit hashes automatically. The old <code>-m/--md5</code> flag was
+removed in v0.10.2. Memory usage grows with the number of distinct sequences
+when using <code>--by-seq</code>. Requesting a duplicate ID report (<code>-D</code>) also keeps
+record IDs in memory.</p>
+<p>If you can tolerate losing some unique records, use <code>--use-bf</code> to set a fixed
+space budget for Bloom filters. For one input, the defaults allocate four 256 MiB
+filters (1 GiB total). Set the filter count with <code>--bf-num</code> and the total budget with
+<code>--bf-size</code>. The false-positive probability grows with the number of distinct keys.
+The final log estimates it from the fraction of bits set. See the <a href="../usage/#rmdup">rmdup usage</a> for sizing.</p>
 <p>You can also deduplicate according to sequence ID (default) or
 full name (<code>--by-name</code>).</p>
 <h2 id="how-to-locate-motifsubsequenceenzyme-digest-site-in-fastaq-sequence">How to locate motif/subsequence/enzyme digest site in FASTA/Q sequence?</h2>
